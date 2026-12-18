@@ -66,6 +66,12 @@ input[type=checkbox]{accent-color:var(--shu);width:20px;height:20px}
 .bar i{display:block;height:100%;background:var(--shu)}
 .hr .s{text-align:end;font-weight:700}
 .hr .d{color:var(--mut);text-align:end}
+.ai{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.ai h3{margin:0 0 6px}
+.aiOut{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--shu);border-radius:8px;padding:14px 16px;margin-top:10px;white-space:pre-wrap;line-height:1.85}
+.aiOut[hidden]{display:none}
+.aiOut.wait{color:var(--mut)}
+#aiKey{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;width:16em}
 @media(max-width:760px){.cols,.rcols{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
@@ -132,6 +138,17 @@ input[type=checkbox]{accent-color:var(--shu);width:20px;height:20px}
       <ol id="issues"></ol>
       <div class="ctl"><button class="btn pri" id="save">この結果を記録</button><button class="btn" id="again">もう一度添削</button></div>
       <p class="note">字の大きさと位置をそろえてから比べています。紙面での大きさ・位置は、画面に書いたときだけ指摘します。</p>
+      <div class="ai">
+        <h3>先生の講評（AI）</h3>
+        <p class="note" id="aiMsg">お手本・あなたの字・重ね合わせ図をClaudeに見せて、先生のような文章で講評してもらいます。</p>
+        <div class="aiOut" id="aiOut" hidden aria-live="polite"></div>
+        <div class="ctl"><button class="btn" id="aiGo">文章で講評してもらう</button><button class="btn" id="aiKeyBtn">APIキーの設定</button></div>
+        <div class="ctl" id="aiKeyCtl" hidden>
+          <label>Claude APIキー <input type="password" id="aiKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
+          <button class="btn" id="aiKeySave">保存</button><button class="btn" id="aiKeyDel">削除</button>
+        </div>
+        <p class="note" id="aiKeyNote" hidden>キーはこのブラウザにだけ保存され、Anthropic（Claude）にだけ送られます。講評1回ごとに少し料金がかかります。</p>
+      </div>
     </div>
   </div>
   <h3>練習の記録</h3>
@@ -355,7 +372,7 @@ $('again').onclick=analyze;
 /* ---------- 結果表示 ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function show(){
-  const a=S.last;drawOverlay();
+  const a=S.last;drawOverlay();if(a!==aiFor)aiReset();
   if(a.empty){$('sc').textContent='--';$('grade').textContent='';$('summary').textContent=!a.M?'お手本の字が見つかりません。':'まだあなたの字がありません。上の紙に書くか、写真を読み込んでください。';$('issues').innerHTML='';return}
   $('sc').textContent=a.score;
   $('grade').textContent=a.score>=90?'大変よい':a.score>=75?'よい':a.score>=60?'もう一息':'練習あるのみ';
@@ -390,6 +407,70 @@ function drawOverlay(){
   }
 }
 for(const b of $('vMode').querySelectorAll('button'))b.onclick=()=>{S.view=b.dataset.v;for(const x of $('vMode').querySelectorAll('button'))x.classList.toggle('on',x===b);drawOverlay()};
+
+/* ---------- AIによる講評 ---------- */
+const AKEY='shodo-claude-key', SDK_URL='https://esm.sh/@anthropic-ai/sdk@1.22.0';
+let aiBusy=false, aiFor=null;
+const getKey=()=>{try{return localStorage.getItem(AKEY)||''}catch(e){return''}};
+const AI_SYS=`あなたは経験豊かな書道の先生です。生徒が書いた一文字を、お手本と比べて講評します。
+画像は順に、1. お手本、2. 生徒の字、3. 重ね合わせ図（朱＝お手本にあって生徒の字に足りない線、藍＝お手本からはみ出した線、丸数字は部分ごとの指摘の番号）です。
+あわせて、アプリが自動で計った点数と指摘を渡します。計測は参考にとどめ、画像を見て判断してください。計測と画像が食い違うときは画像を優先します。
+書き方:
+- まず、よく書けているところを一つ、具体的にほめる。
+- 次に、直すとよくなるところを大事な順に最大3つ。どの画のどのあたりを、筆をどう動かせばよいか（入り・送筆・止め・はね・払い、筆圧、角度、長さ）まで伝える。重ね合わせ図の番号に触れるときは「①」のように書く。
+- 筆づかいは画像から読み取れる範囲で述べ、はっきりしないときは「〜のように見えます」とする。
+- 最後に、次の一枚で意識することを一言。
+- です・ます調で、やさしく励ます口調。全体で300字前後。見出し・箇条書き記号・太字などの装飾は使わず、段落を分けた平文で書く。`;
+function aiShow(text,cls){const o=$('aiOut');o.hidden=false;o.className='aiOut'+(cls?' '+cls:'');o.textContent=text}
+function aiReset(){if(aiBusy)return;aiFor=null;$('aiOut').hidden=true;$('aiOut').textContent=''}
+function shot(src,size=512){const c=mk(size),x=c.getContext('2d');x.fillStyle=PAPER;x.fillRect(0,0,size,size);x.drawImage(src,0,0,size,size);return c.toDataURL('image/png').split(',')[1]}
+function aiKeyUI(open){$('aiKeyCtl').hidden=!open;$('aiKeyNote').hidden=!open;if(open){$('aiKey').value=getKey();$('aiKey').focus()}}
+$('aiKeyBtn').onclick=()=>aiKeyUI($('aiKeyCtl').hidden);
+$('aiKeySave').onclick=()=>{const k=$('aiKey').value.trim();try{k?localStorage.setItem(AKEY,k):localStorage.removeItem(AKEY)}catch(e){}aiKeyUI(false);$('aiMsg').textContent=k?'APIキーを保存しました。「文章で講評してもらう」を押してください。':'APIキーを削除しました。'};
+$('aiKeyDel').onclick=()=>{try{localStorage.removeItem(AKEY)}catch(e){}$('aiKey').value='';aiKeyUI(false);$('aiMsg').textContent='APIキーを削除しました。'};
+$('aiGo').onclick=async()=>{
+  const a=S.last;if(aiBusy)return;
+  if(!a||a.empty){aiShow('先に字を書くか、写真を読み込んでください。');return}
+  const key=getKey();if(!key){aiKeyUI(true);$('aiMsg').textContent='講評にはClaude APIキーが必要です。キーを入れて「保存」を押してください。';return}
+  aiBusy=true;aiFor=a;$('aiGo').disabled=true;$('aiGo').textContent='講評を書いています…';aiShow('お手本とあなたの字を見ています…','wait');
+  // 画像3枚：お手本・あなたの字・重ね合わせ（表示中のモードに関係なく「重ね」で撮る）
+  const v0=S.view;S.view='both';drawOverlay();const ov=shot(oCv);S.view=v0;drawOverlay();
+  const img=d=>({type:'image',source:{type:'base64',media_type:'image/png',data:d}});
+  const ch=S.mKind==='font'?`「${chOf()}」（${$('mFont').selectedOptions[0].textContent}）`:'写真から読み込んだお手本';
+  const facts=[`お手本の字: ${ch}`,`生徒の字: ${S.uKind==='pad'?'画面に筆で書いた字':'半紙の写真'}`,`自動計測の点数: ${a.score}点（${$('grade').textContent}）`,
+    '字全体の指摘:',...(a.G.length?a.G.map(g=>`- ${g.t}（${g.s}）`):['- なし']),
+    '部分ごとの指摘（番号は重ね合わせ図の朱の番号）:',...(a.L.length?a.L.map(l=>`- ${l.no}. ${l.t}（${l.s}）`):['- なし'])].join('\n');
+  let Anthropic=null,got=false;
+  try{
+    ({default:Anthropic}=await import(SDK_URL));
+    const client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true});
+    const stream=client.beta.messages.stream({
+      model:'claude-opus-5-5',max_tokens:16000,
+      betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+      output_config:{effort:'medium'},
+      system:AI_SYS,
+      messages:[{role:'user',content:[
+        {type:'text',text:'1. お手本'},img(shot(mCv)),
+        {type:'text',text:'2. 生徒の字'},img(shot(S.uKind==='pad'?uCv:uPh)),
+        {type:'text',text:'3. 重ね合わせ図'},img(ov),
+        {type:'text',text:facts+'\n\nこの字を講評してください。'}]}]
+    });
+    stream.on('text',t=>{if(!got){got=true;aiShow('')}$('aiOut').textContent+=t});
+    const msg=await stream.finalMessage();
+    if(msg.stop_reason==='refusal')aiShow('この内容では講評を書けませんでした。もう一度書いてから試してください。');
+    else if(!got)aiShow('講評が空でした。もう一度試してください。');
+    $('aiMsg').textContent='講評はAIによるものです。計測の指摘とあわせて参考にしてください。';
+  }catch(e){
+    const msg=!Anthropic?'講評に使う部品を読み込めませんでした。インターネットにつながっているか確かめてください。'
+      :e instanceof Anthropic.AuthenticationError?'APIキーが正しくないようです。「APIキーの設定」から入れ直してください。'
+      :e instanceof Anthropic.PermissionDeniedError?'このAPIキーでは使えないモデルです。キーの権限を確かめてください。'
+      :e instanceof Anthropic.RateLimitError?'いま混み合っています。少し待ってからもう一度試してください。'
+      :e instanceof Anthropic.APIConnectionError?'Claudeにつながりませんでした。インターネット接続を確かめてください。'
+      :e instanceof Anthropic.APIError?`講評を書けませんでした（${e.status||''} ${e.message||''}）。`
+      :`講評を書けませんでした（${e&&e.message||e}）。`;
+    if(got)$('aiOut').textContent+='\n\n（途中で止まりました）'+msg;else aiShow(msg);
+  }finally{aiBusy=false;$('aiGo').disabled=false;$('aiGo').textContent='文章で講評してもらう'}
+};
 
 /* ---------- 記録 ---------- */
 const KEY='shodo-hist-v1';
