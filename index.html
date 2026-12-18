@@ -2,263 +2,564 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>書道添削</title>
-<meta name="claude:search" content="書道の練習用アプリ。お手本の文字と、画面に筆で書いた自分の字や半紙の写真を重ね合わせ、足りない線とはみ出した線を朱と藍で示し、傾き・縦横比・線の太さ・重心・ずれの方向を先生の朱書きのように指摘する。白い紙と墨、朱色のデザイン。Calligraphy practice and correction tool.">
+<meta name="claude:search" content="書道の練習用アプリ。お手本の文字と、画面に筆で書いた自分の字や半紙の写真を重ね合わせ、足りない画とはみ出した画を朱と藍で示し、字形・画の長短と方向・中心線と重心・線質・字配りの内訳で採点し、先生の朱書きのように良いところと今日の課題を伝える。練習コース、自動記録、画像保存つき。白い紙と墨、朱色のデザイン。Calligraphy practice and correction tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Yuji+Boku&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#171511,#efe9df);--mut:light-dark(#69645b,#a8a196);--line:light-dark(#e5e0d6,#2f2c28);--shu:light-dark(#d4361a,#ff6b4a);--ai:light-dark(#2457a6,#86acff);--card:light-dark(#f5f2ec,#1b1a18)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#171511,#efe9df);--mut:light-dark(#69645b,#a8a196);--line:light-dark(#e5e0d6,#2f2c28);--shu:light-dark(#d4361a,#ff6b4a);--ai:light-dark(#2457a6,#86acff);--card:light-dark(#f5f2ec,#1b1a18);--brush:"Yuji Syuku","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","MS PMincho",serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(20px,3.5vw,44px);padding-inline:max(4vw,16px)}
 .in{max-width:1240px;margin:0 auto}
 header{background:#14130f;color:#f4efe6}
 header .in{display:flex;gap:18px;align-items:center}
-header h1{font:400 clamp(36px,6vw,52px)/1.05 "Yuji Syuku",serif;margin:0}
+header h1{font:400 clamp(36px,6vw,52px)/1.05 var(--brush);margin:0}
 header p{margin:.35em 0 0;color:#cfc8bb;max-width:62ch}
-.seal{flex:none;background:#d4361a;color:#fff;font:400 22px/1.05 "Yuji Syuku",serif;padding:9px 7px;border-radius:5px;writing-mode:vertical-rl;letter-spacing:.1em}
+.seal{flex:none;width:44px;height:64px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#d4361a;color:#fff;font:400 20px/1.1 var(--brush);border-radius:5px}
+.seal span{display:block;width:22px;height:22px;text-align:center;overflow:hidden}
+.streak{margin-left:auto;flex:none;border:1px solid #4a463e;border-radius:999px;padding:4px 14px;font-size:15px;color:#f4efe6;white-space:nowrap}
+.streak[hidden]{display:none}
+.course{background:var(--card);border-bottom:1px solid var(--line);padding-block:16px}
+.course .in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 18px;align-items:center}
+.cc{font:400 52px/1 var(--brush);width:76px;height:76px;display:grid;place-items:center;background:#fffdf8;color:#14130f;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+.course h2{font-size:17px;margin:0}
+.course h2 small{font-weight:400;color:var(--mut);font-size:14px;margin-left:6px}
+.course p{margin:4px 0 0;font-size:15px}
+.steps{margin-top:4px}.steps summary{min-height:28px;font-size:14px}
+.dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;padding:0;list-style:none}
+.dots button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0;font:400 16px/1 var(--brush);cursor:pointer}
+.dots button.done{background:var(--shu);border-color:var(--shu);color:#fff}
+.dots button[aria-current=step]{outline:2px solid var(--ink);outline-offset:1px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 h2{font-size:21px;line-height:1.2;margin:0}
 h3{font-size:19px;margin:36px 0 8px}
+h4{font-size:16px;margin:18px 0 6px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
 .seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:0 14px;min-height:40px;border-radius:999px;cursor:pointer}
-.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .paper{position:relative;aspect-ratio:1;background:#fffdf8;border-radius:6px;box-shadow:0 0 0 1px var(--line),0 14px 30px -20px rgba(0,0,0,.45);overflow:hidden;max-width:560px;margin-inline:auto}
-.paper canvas{position:absolute;inset:0;width:100%;height:100%}
+.paper>canvas{position:absolute;inset:0;width:100%;height:100%}
+#pad{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #uCv{touch-action:none;cursor:crosshair}
+#uPh.sel{touch-action:none;cursor:crosshair}
+.badge{position:absolute;left:10px;top:10px;z-index:2;background:#d4361a;color:#fff;border-radius:6px;padding:2px 10px;font-size:14px;font-weight:700;pointer-events:none}
+.cta{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:2;background:rgba(255,253,248,.94);color:#5b564d;border:1px solid #e5e0d6;border-radius:999px;padding:4px 14px;font-size:14px;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.badge[hidden],.cta[hidden]{display:none}
+.mm{display:none;position:absolute;right:8px;top:8px;z-index:3;width:92px;height:92px;padding:0;border:1px solid #d8d2c6;border-radius:8px;background:rgba(255,253,248,.9);box-shadow:0 4px 12px -6px rgba(0,0,0,.4);cursor:zoom-in;transition:width .15s,height .15s}
+.mm canvas{display:block;width:100%;height:100%;border-radius:7px}
+.mm.big{width:58%;height:58%;cursor:zoom-out}
 .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px}
 .ctl[hidden]{display:none}
 .ctl label{display:flex;align-items:center;gap:8px;font-size:15px}
 input,select,button{font:inherit;font-size:16px}
-#mChar{width:2.4em;text-align:center;font:400 26px/1 "Yuji Syuku",serif;min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#mChar{width:2.4em;text-align:center;font:400 26px/1 var(--brush);min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#mChar::placeholder{color:var(--mut);opacity:.6}
 select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px}
-.btn,.file{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn,.file{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
 .btn.pri{background:var(--shu);border-color:var(--shu);color:#fff;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 .file:focus-within{outline:3px solid var(--shu);outline-offset:2px}
 :focus-visible{outline:3px solid var(--shu);outline-offset:2px}
 input[type=range]{accent-color:var(--shu);width:140px}
+input[type=range]:disabled{opacity:.4}
 input[type=checkbox]{accent-color:var(--shu);width:20px;height:20px}
+.bdot{display:inline-block;flex:none;border-radius:50%;background:#14130f;box-shadow:0 0 0 1px var(--mut)}
 .note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.warn{color:var(--shu)}
+.mini{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:14px auto 0;max-width:560px;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);min-height:56px}
+.mini[hidden]{display:none}
+.mini .ms{font:400 30px/1 var(--brush);color:var(--shu);white-space:nowrap}
+.mini .mx{flex:1 1 200px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;min-width:0}
+.mini .mg{white-space:nowrap}
+.mini .mt{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.mini a{margin-left:auto;white-space:nowrap}
 .res{background:var(--card);border-top:1px solid var(--line)}
 .rcols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
 .rcols .paper{margin:12px 0 0}
 .key{font-size:14px;color:var(--mut);display:flex;gap:4px 16px;flex-wrap:wrap;margin:10px 0 0}
 .k{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.score{display:flex;align-items:baseline;gap:6px;color:var(--shu);font-family:"Yuji Syuku",serif}
+.score{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;color:var(--shu);font-family:var(--brush);min-height:64px}
 #sc{font-size:clamp(68px,10vw,104px);line-height:1}
+#sc:empty,#sc:empty+small{display:none}
+#scEmpty{font:700 18px/1.4 "Zen Kaku Gothic New",system-ui,sans-serif;color:var(--mut);align-self:center}
+#scEmpty:empty{display:none}
 .score small{font-size:28px}
-#grade{font-size:30px;font-weight:400;margin-left:14px}
-#summary{margin:6px 0 0;font-size:17px}
-#issues{list-style:none;padding:0;margin:18px 0;display:grid;gap:10px}
-#issues li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 14px;background:var(--bg);border-radius:8px;border:1px solid var(--line)}
+#grade{font-size:28px;font-weight:400;margin-left:10px}
+.sample-tag{font:700 14px/1 "Zen Kaku Gothic New",system-ui,sans-serif;color:#fff;background:#d4361a;border-radius:6px;padding:4px 8px;align-self:center}
+.best{animation:stamp .4s ease-out}
+@keyframes stamp{0%{transform:scale(1.6) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+.bd{display:grid;gap:6px;margin:12px 0 0;max-width:460px}
+.bd[hidden]{display:none}
+.bdr{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:14px}
+.bdr span:last-child{text-align:end;color:var(--mut)}
+#cmp{margin:10px 0 0;font-size:15px}
+#cmp:empty{display:none}
+#summary{margin:8px 0 0;font-size:17px}
+.goods{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.goods li{padding:8px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.goods li::before{content:"◎ ";color:var(--shu);font-weight:700}
+#issues{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
+#issues li,#others li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 14px;background:var(--bg);border-radius:8px;border:1px solid var(--line);cursor:pointer}
+#issues li.on{box-shadow:0 0 0 2px var(--shu)}
+#others{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+#others li{cursor:default;padding:8px 12px}
 .no{width:32px;height:32px;border-radius:50%;border:2px solid var(--shu);color:var(--shu);display:grid;place-items:center;font-weight:700;font-size:15px}
-.no.g{border-style:dashed}
-#issues b{display:block;font-size:17px}
-#issues span{color:var(--mut);font-size:15px}
-.hr{display:grid;grid-template-columns:2.4em minmax(0,1fr) 3.6em 5.5em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
-.hr .c{font:400 24px/1 "Yuji Syuku",serif}
+.no.g{border-style:dashed;font-size:12px}
+#issues b,#others b{display:block;font-size:17px}
+#others b{font-size:15px}
+#issues span,#others span{color:var(--mut);font-size:15px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:32px}
+.term{all:unset;border-bottom:1px dotted currentColor;cursor:help}
+.term:focus-visible{outline:2px solid var(--shu)}
+#tip{position:fixed;z-index:40;max-width:min(320px,90vw);background:#14130f;color:#f4efe6;font-size:14px;line-height:1.5;padding:8px 12px;border-radius:8px;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
+#tip[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;gap:12px;align-items:center;background:#14130f;color:#f4efe6;border-radius:10px;padding:8px 10px 8px 16px;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);max-width:92vw}
+.toast[hidden]{display:none}
+.toast button{background:none;border:1px solid #6b665c;color:#fff;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+.hh{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-bottom:6px}
+#spark{width:200px;height:44px;overflow:visible}
+#spark[hidden]{display:none}
+.hr{display:grid;grid-template-columns:52px 2.4em minmax(0,1fr) 3.6em 5.6em 40px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hr .th{width:52px;height:52px;border-radius:4px;background:#fffdf8;box-shadow:0 0 0 1px var(--line);object-fit:contain;display:grid;place-items:center;color:#b8b2a6;font:400 26px/1 var(--brush)}
+.hr .c{font:400 24px/1 var(--brush)}
 .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--shu)}
 .hr .s{text-align:end;font-weight:700}
 .hr .d{color:var(--mut);text-align:end}
-@media(max-width:760px){.cols,.rcols{grid-template-columns:minmax(0,1fr)}}
+.del{width:40px;height:40px;border:0;background:none;color:var(--mut);border-radius:8px;cursor:pointer;font-size:20px}
+.del:hover{background:var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:760px){
+  .cols,.rcols{grid-template-columns:minmax(0,1fr)}
+  #pad{max-width:min(560px,calc(100% - 56px))}
+  .mm{display:block}
+  .mini{position:fixed;left:0;right:0;bottom:0;margin:0;max-width:none;border-radius:0;border-width:1px 0 0;padding:8px 14px calc(8px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 -6px 20px -12px rgba(0,0,0,.35);flex-wrap:nowrap;min-height:0}
+  .mini .mx{flex-direction:column;gap:0;flex:1 1 auto}
+  .mini .mg{font-size:14px}
+  .mini .btn{min-height:40px;padding:0 12px;font-size:15px}
+  body.hasmini{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  body.hasmini .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  header p{display:none}
+  header.band{padding-block:14px}
+  .cols>section:first-child .paper{max-width:240px}
+  .course .in{grid-template-columns:auto minmax(0,1fr)}
+  .course .go{grid-column:1/-1}
+  .cc{width:64px;height:64px;font-size:44px}
+  .hr{grid-template-columns:52px 2em minmax(0,1fr) 3.4em 40px}
+  .hr .bar{display:none}
+}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){.best{animation:none}}
 </style>
 </head>
 <body>
 <header class="band"><div class="in">
-  <div class="seal">添削</div>
+  <div class="seal" aria-hidden="true"><span>添</span><span>削</span></div>
   <div>
     <h1>書道添削</h1>
     <p>お手本とあなたの字を重ね、どこがどれだけ違うかを朱で指摘します。画面に書くか、半紙の写真を読み込んでください。</p>
   </div>
+  <div class="streak" id="streak" hidden></div>
 </div></header>
 
+<section class="band course" aria-labelledby="cTitle"><div class="in">
+  <div class="cc" id="cChar" aria-hidden="true">一</div>
+  <div>
+    <h2 id="cTitle">今日の課題</h2>
+    <p id="cStep"></p>
+    <p class="note" id="cTip" style="margin-top:2px"></p>
+    <details class="steps" id="cSteps"><summary>ステップ一覧</summary><ol class="dots" id="cDots" aria-label="練習コースのステップ"></ol></details>
+  </div>
+  <button class="btn pri go" id="cGo">この字で練習する</button>
+</div></section>
+
 <main class="band"><div class="in cols">
-  <section>
-    <div class="ph"><h2>お手本</h2>
-      <div class="seg"><button id="mT1" class="on">文字から</button><button id="mT2">写真から</button></div></div>
-    <div class="paper"><canvas id="mCv" width="600" height="600"></canvas></div>
+  <section aria-labelledby="hM">
+    <div class="ph"><h2 id="hM">お手本</h2>
+      <div class="seg" role="group" aria-label="お手本の種類"><button id="mT1" aria-pressed="true">文字から</button><button id="mT2" aria-pressed="false">写真から</button></div></div>
+    <div class="paper"><canvas id="mCv" width="600" height="600" role="img" aria-label="お手本の字"></canvas></div>
     <div class="ctl" id="mFontCtl">
-      <label>文字 <input id="mChar" value="永" maxlength="2" autocomplete="off"></label>
-      <label>書体 <select id="mFont"><option value="Yuji Syuku">筆・楷書風</option><option value="Yuji Boku">筆・行書風</option><option value="Klee One">教科書体風</option></select></label>
+      <label>文字 <input id="mChar" value="永" placeholder="永" autocomplete="off" aria-describedby="mMsg"></label>
+      <label>書体 <select id="mFont"><option value="Yuji Syuku">毛筆・楷書（初心者向け・既定）</option><option value="Klee One">硬筆・教科書体（形の確認用）</option></select></label>
     </div>
     <div class="ctl" id="mPhotoCtl" hidden>
       <label class="file">お手本の写真を選ぶ<input type="file" id="mFile" accept="image/*"></label>
-      <label>墨の判定 <input type="range" id="mThr" min="30" max="235" value="128"></label>
+      <label>墨の判定 <input type="range" id="mThr" min="30" max="235" value="128" disabled></label>
     </div>
-    <p class="note" id="mMsg">一文字ずつ練習するのがおすすめです。</p>
+    <p class="note" id="mMsg" role="status">一文字ずつ練習するのがおすすめです。</p>
   </section>
 
-  <section>
-    <div class="ph"><h2>あなたの字</h2>
-      <div class="seg"><button id="uT1" class="on">ここに書く</button><button id="uT2">写真から</button></div></div>
+  <section aria-labelledby="hU">
+    <div class="ph"><h2 id="hU">あなたの字</h2>
+      <div class="seg" role="group" aria-label="あなたの字の入れ方"><button id="uT1" aria-pressed="true">ここに書く</button><button id="uT2" aria-pressed="false">写真から</button></div></div>
     <div class="paper" id="pad">
-      <canvas id="gCv" width="600" height="600"></canvas>
-      <canvas id="uCv" width="600" height="600"></canvas>
-      <canvas id="uPh" width="600" height="600" hidden></canvas>
+      <canvas id="gCv" width="600" height="600" aria-hidden="true"></canvas>
+      <canvas id="uCv" width="600" height="600" role="img" aria-label="ここに指やペンで字を書く"></canvas>
+      <canvas id="uPh" width="600" height="600" hidden role="img" aria-label="読み込んだ半紙の写真。ドラッグで添削する範囲を選べます"></canvas>
+      <span class="badge" id="sBadge" hidden>見本</span>
+      <span class="cta" id="cta" hidden>ここに指でなぞって書いてみましょう</span>
+      <button class="mm" id="mm" type="button" aria-label="お手本の小窓（タップで拡大・縮小）"><canvas id="mmCv" width="240" height="240"></canvas></button>
     </div>
+    <div class="mini" id="mini" hidden><span class="ms" id="miniS"></span><span class="mx"><b class="mg" id="miniG"></b><span class="mt" id="miniT"></span></span><a class="btn" href="#res" id="miniGo">添削を見る↓</a></div>
     <div class="ctl" id="uPadCtl">
-      <label>筆の太さ <input type="range" id="bSize" min="12" max="72" value="38"></label>
+      <label>筆の太さ <input type="range" id="bSize" min="12" max="72" value="38"><span class="bdot" id="bDot" aria-hidden="true"></span></label>
       <label><input type="checkbox" id="trace"> お手本を薄く表示</label>
+      <label>補助線 <select id="guide"><option value="none">なし</option><option value="cross" selected>十字</option><option value="nine">九宮格</option><option value="mi">米字格</option></select></label>
       <button class="btn" id="undo">一画戻す</button>
       <button class="btn" id="clear">消す</button>
     </div>
     <div class="ctl" id="uPhotoCtl" hidden>
       <label class="file">半紙の写真を選ぶ<input type="file" id="uFile" accept="image/*"></label>
-      <label>墨の判定 <input type="range" id="uThr" min="30" max="235" value="128"></label>
+      <label>墨の判定 <input type="range" id="uThr" min="30" max="235" value="128" disabled></label>
+      <button class="btn" id="cropAll" disabled>全体を使う</button>
     </div>
-    <p class="note" id="uMsg">サンプルとして、別の書体を少し傾けた字が入っています。書き始めると消えます。</p>
+    <p class="note" id="uMsg" role="status">いま入っているのは見本の字です。書き始めると消えます。</p>
   </section>
 </div></main>
 
-<section class="band res" id="res"><div class="in">
+<section class="band res" id="res" aria-labelledby="hR"><div class="in">
   <div class="rcols">
     <div>
       <div class="ph"><h2>重ね合わせ</h2>
-        <div class="seg" id="vMode"><button data-v="both" class="on">重ね</button><button data-v="diff">差分</button><button data-v="model">お手本</button><button data-v="user">あなた</button></div></div>
-      <div class="paper"><canvas id="oCv" width="720" height="720"></canvas></div>
-      <p class="key"><span><i class="k" style="background:#e0401f"></i>お手本にあって足りない線</span><span><i class="k" style="background:#2457a6"></i>お手本からはみ出した線</span></p>
+        <div class="seg" id="vMode" role="group" aria-label="重ね合わせの表示"><button data-v="both" aria-pressed="true">重ね</button><button data-v="diff" aria-pressed="false">差分</button><button data-v="model" aria-pressed="false">お手本</button><button data-v="user" aria-pressed="false">あなた</button></div></div>
+      <div class="paper"><canvas id="oCv" width="800" height="800" role="img" aria-label="重ね合わせ図"></canvas></div>
+      <p class="key"><span><i class="k" style="background:#e0401f"></i>お手本にあって足りない画</span><span><i class="k" style="background:#2457a6"></i>お手本からはみ出した画</span><span>＋ 重心　┆ 中心線（朱＝お手本・藍＝あなた）</span></p>
     </div>
     <div>
-      <h2>添削</h2>
-      <div class="score"><span id="sc">--</span><small>点</small><b id="grade"></b></div>
-      <p id="summary"></p>
-      <ol id="issues"></ol>
-      <div class="ctl"><button class="btn pri" id="save">この結果を記録</button><button class="btn" id="again">もう一度添削</button></div>
-      <p class="note">字の大きさと位置をそろえてから比べています。紙面での大きさ・位置は、画面に書いたときだけ指摘します。</p>
+      <h2 id="hR">添削</h2>
+      <div class="score"><span id="sc"></span><small>点</small><b id="grade"></b><span id="scEmpty">まだ採点していません</span></div>
+      <div class="bd" id="bd" hidden></div>
+      <p class="note" id="scNote" hidden>点数は、お手本との形の一致度の目安です（審査の点数ではありません）。</p>
+      <p id="cmp"></p>
+      <p id="summary" aria-live="polite"></p>
+      <div id="goodBox" hidden><h4>よいところ</h4><ul class="goods" id="goods"></ul></div>
+      <div id="taskBox" hidden><h4>今日の課題</h4><ol id="issues"></ol></div>
+      <details id="more" hidden><summary id="moreS">ほかに気づいたこと</summary><ul id="others"></ul></details>
+      <div class="ctl"><button class="btn pri" id="again">もう一枚書く</button><button class="btn" id="saveImg" disabled>画像で保存</button><label><input type="checkbox" id="norec"> 記録しない</label></div>
+      <p class="note" id="recState" role="status"></p>
+      <p class="note">字の大きさと位置は、墨の重心と広がりでそろえてから比べています。紙面での大きさ・位置は、画面に書いたときだけ見ます。</p>
     </div>
   </div>
   <h3>練習の記録</h3>
+  <div class="hh"><label>字で絞り込む <select id="hFilter"><option value="">すべて</option></select></label><svg id="spark" viewBox="0 0 200 44" role="img" aria-label="点数の推移" hidden></svg></div>
   <div id="hist"></div>
 </div></section>
-
+<div id="tip" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button id="toastB" type="button">元に戻す</button></div>
 <script>
 {
+'use strict';
 const $=id=>document.getElementById(id);
-const N=240, W=600, OW=720, PAPER='#fffdf8', SUMI='#14130f';
-const mCv=$('mCv'), uCv=$('uCv'), gCv=$('gCv'), uPh=$('uPh'), oCv=$('oCv');
-const mx=mCv.getContext('2d'), ux=uCv.getContext('2d',{willReadFrequently:true}), gx=gCv.getContext('2d'), px=uPh.getContext('2d'), ox=oCv.getContext('2d');
-const S={mKind:'font', mSrc:null, mPhoto:null, uKind:'pad', uPhoto:null, strokes:[], base:null, sample:false, view:'both', last:null};
+const N=240,W=600,OH=800,RG=.23,PAPER='#fffdf8',SUMI='#14130f',PASS=82;
+const FALLBACK='"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","Source Han Serif JP","MS PMincho",serif';
+const FONTS={'Yuji Syuku':{wt:400,brush:true,name:'毛筆・楷書'},'Klee One':{wt:600,brush:false,name:'硬筆・教科書体'}};
+const MOBILE=matchMedia('(max-width:760px)');
+const mCv=$('mCv'),uCv=$('uCv'),gCv=$('gCv'),uPh=$('uPh'),oCv=$('oCv'),mmCv=$('mmCv');
+const mx=mCv.getContext('2d'),ux=uCv.getContext('2d',{willReadFrequently:true}),gx=gCv.getContext('2d'),px=uPh.getContext('2d'),ox=oCv.getContext('2d'),mmx=mmCv.getContext('2d');
 const mk=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-const chOf=()=>Array.from($('mChar').value.trim())[0]||'永';
+const ctx2=c=>c.getContext('2d',{willReadFrequently:true});
+const clamp01=v=>Math.max(0,Math.min(1,v));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const S={mKind:'font',mSrc:null,mInk:null,mPhoto:null,uKind:'pad',uPhoto:null,uCrop:null,strokes:[],base:null,sample:false,sampleFallback:false,view:'both',last:null,focus:-1,sheet:uid(),sheetPassed:false,ch:'永',fontWarn:false,composing:false};
 
-/* ---------- 描画まわり ---------- */
-function grid(c,s){c.save();c.strokeStyle='rgba(212,54,26,.25)';c.lineWidth=s/300;c.setLineDash([s/60,s/60]);c.beginPath();c.moveTo(s/2,0);c.lineTo(s/2,s);c.moveTo(0,s/2);c.lineTo(s,s/2);c.stroke();c.restore()}
-function paper(c,s){c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle=PAPER;c.fillRect(0,0,s,s);grid(c,s)}
-function fit(c,src,s){const k=Math.min(s/src.width,s/src.height),w=src.width*k,h=src.height*k;c.drawImage(src,(s-w)/2,(s-h)/2,w,h)}
-function hint(c,s,t){c.fillStyle='#8a8478';c.font=`${s/22}px "Zen Kaku Gothic New",sans-serif`;c.textAlign='center';c.fillText(t,s/2,s/2)}
+/* ---------- 画数の表（書きかけ判定用） ---------- */
+const STROKES={};
+'一1乙1二2十2人2入2八2九2七2力2刀2了2又2三3上3下3大3小3山3川3口3土3夕3女3子3千3万3寸3才3丸3工3士3中4木4日4月4水4火4心4王4円4天4文4六4犬4手4五4友4方4牛4午4内4太4父4止4分4今4元4公4少4右5左5石5田5目5白5本5正5生5玉5出5四5立5外5冬5北5半5母5古5平5永5氷5広5用5年6休6竹6字6糸6耳6先6早6虫6百6名6気6光6米6羊6自6行6西6会6同6交6地6多6池6毎6花7車7村7町7男7赤7見7貝7足7私7声7体7何7作7来7学8林8金8空8雨8青8東8和8夜8国8長8明8音9草9春9美9風9秋9海9思9星9夏10校10書10家10雪11森12道12朝12愛13夢13'.replace(/(\D)(\d+)/g,(_,c,n)=>{STROKES[c]=+n;return''});
+const SYM=new Set('一二三十大小山中木米水東工土王日口田目申本未末来平立文六人');
 
-function glyph(c,ch,font,wt,size,ink){
-  c.font=`${wt} ${size}px "${font}", serif`;c.textAlign='left';c.textBaseline='alphabetic';
-  const m=c.measureText(ch),l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight,a=m.actualBoundingBoxAscent,d=m.actualBoundingBoxDescent;
-  c.fillStyle=ink;c.fillText(ch,-(r-l)/2,(a-d)/2);return Math.max(r+l,a+d);
+/* ---------- 練習コース ---------- */
+const COURSE=[
+ ['一','横画','穂先を45°に入れ、やや右上がり（5〜7°くらい）に送り、最後は右下へ押さえて止めます。'],
+ ['十','縦画（垂露）','縦画はまっすぐ下ろします。最後に筆を止めてから上げる「垂露」で書きましょう。'],
+ ['小','点・はね','はねは一度しっかり止めて、穂先をまとめてから左上へ短く。点は穂先から入り、右下へ押さえます。'],
+ ['人','左払い・右払い','左払いは、はじめはゆっくり、だんだん速く穂先まで抜きます。右払いは払う手前で一度ためてから、右へ細く抜きます。'],
+ ['大','横画と払い','横画はやや右上がりに。左払いと右払いで字全体を支えます。'],
+ ['木','左右対称','左右対称の字は、中心線を通る縦画をまっすぐに。左右の払いの高さをそろえましょう。'],
+ ['永','永字八法のまとめ','点・横画・縦画・はね・払いがすべて入った字です（永字八法）。一画ずつ確かめながら書きましょう。'],
+ ['二','横画の長短','一番長い画（主画）を一つ決めると字が締まります。二画目を長く。'],
+ ['三','横画の間','横画が並ぶときは間を等しく。三画目を一番長く書きます。'],
+ ['川','縦画の並び','縦画が並ぶときは平行に。間を等しくとりましょう。'],
+ ['口','折れ','角で一度筆を止め、持ちかえてから下へ。角を丸めないように。'],
+ ['日','横画の間','中の横画は短めに。横画の間を等しくとります。'],
+ ['中','中心線','左右対称の字は、中心線を通る画をまっすぐに。縦画は最後に長く。'],
+ ['山','縦画の高さ','中央の縦画を一番高く。左右の縦画は低めに。'],
+ ['水','はねと払い','中心の縦画（はね）を軸に、左右の払いをのびやかに。'],
+ ['心','点とそり','そり（右へ曲がりながら上へはねる画）をゆったりと。点の高さを少しずつ変えます。'],
+ ['東','横画の間と払い','横画の間を等しく。最後の払いで字全体を支えます。'],
+ ['林','偏と旁','偏は小さく細めに、旁はゆったりと。左の木の払いは短く止めます。'],
+ ['休','偏と旁','にんべんは細めに。旁の「木」をゆったりと書きます。'],
+ ['春','字形のまとめ','横画が並ぶときは間を等しく。最後の払いで字全体を支えます。'],
+];
+const CKEY='shodo-course-v1';
+function loadCourse(){const c=store.get(CKEY,null);const o={step:0,passed:{}};if(c&&typeof c==='object'){if(Number.isInteger(c.step)&&c.step>=0&&c.step<COURSE.length)o.step=c.step;if(c.passed&&typeof c.passed==='object')for(const[k,v]of Object.entries(c.passed))if(isFinite(v))o.passed[k]=Math.max(0,Math.min(99,+v|0))}return o}
+
+/* ---------- 用語 ---------- */
+const TERMS={'穂先':'筆の毛の先。線の入りや払いの先を作るところ。','穂の腹':'筆の毛の真ん中あたり。ここまで紙に付けると線が太くなる。','懐':'字の内側の空間。広いとゆったり、狭いと窮屈に見える。','送筆':'起筆から終筆までの、筆を運ぶ途中の部分。','起筆':'画の書き始め。穂先を45°に入れて打ち込む。','終筆':'画の書き終わり。止め・はね・払いのどれかで終える。','垂露':'縦画の終わりを、露がたれるように丸く止める書き方。','懸針':'縦画の終わりを、針のように細く抜く書き方。','中心線':'字の真ん中を通る縦の線。左右のつり合いの目安。','抑揚':'線の太い・細いの変化。入りと止めを太く、送筆をやや細く。','主画':'その字で一番長く目立つ画。一つ決めると字が締まる。','偏':'字の左側の部分（木へん、にんべんなど）。','旁':'字の右側の部分。','永字八法':'「永」の一字に、点・横画・縦画・はね・払いなど八つの基本が入っているという教え。','止め':'画の終わりで筆を止めてから上げる書き方。','はね':'一度止めてから、穂先をまとめて短くはね上げる書き方。','払い':'だんだん細くしながら、穂先まで抜く書き方。'};
+const TERM_RE=new RegExp('('+Object.keys(TERMS).sort((a,b)=>b.length-a.length).join('|')+')','g');
+const rich=s=>esc(s).replace(TERM_RE,t=>`<button type="button" class="term" data-term="${t}">${t}</button>`);
+
+/* ---------- 文字の読み取り（書記素・IME・絵文字） ---------- */
+const segr=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'grapheme'}):null;
+const graphemes=s=>segr?[...segr.segment(s)].map(x=>x.segment):Array.from(s);
+function readChar(){
+  const raw=$('mChar').value.replace(/[\s\u200b-\u200f\u2060\ufeff]/g,''),g=graphemes(raw);
+  if(!g.length)return{ch:'永',msg:'文字が空なので、見本の「永」を表示しています。'};
+  const c=g[0];
+  if(/\p{Extended_Pictographic}/u.test(c))return{ch:null,msg:'絵文字はお手本にできません。漢字やかなを1字入れてください。'};
+  return{ch:c,msg:g.length>1?`最初の1字「${c}」を使います。一字ずつ練習しましょう。`:''};
 }
-async function glyphCanvas(ch,font,opt={}){
-  const wt=font==='Klee One'?600:400;
-  try{await document.fonts.load(`${wt} 100px "${font}"`,ch)}catch(e){}
-  const c=mk(W),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,W);
+
+/* ---------- フォント ---------- */
+function famExists(f){try{for(const x of document.fonts)if(x.family.replace(/["']/g,'')===f)return true}catch(e){}return false}
+function fontReady(f,ch){const wt=(FONTS[f]||{}).wt||400;try{return famExists(f)&&document.fonts.check(`${wt} 100px "${f}"`,ch)}catch(e){return false}}
+function loadFont(f,ch,ms=2500){
+  const wt=(FONTS[f]||{}).wt||400;let p;
+  try{p=Promise.resolve(document.fonts.load(`${wt} 100px "${f}"`,ch)).catch(()=>{})}catch(e){p=Promise.resolve()}
+  return Promise.race([p,new Promise(r=>setTimeout(r,ms))]).then(()=>fontReady(f,ch));
+}
+function glyph(c,ch,font,wt,size,ink,sw){
+  c.font=`${wt} ${size}px "${font}", ${FALLBACK}`;c.textAlign='left';c.textBaseline='alphabetic';
+  const m=c.measureText(ch),l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight,a=m.actualBoundingBoxAscent,d=m.actualBoundingBoxDescent;
+  c.fillStyle=ink;c.fillText(ch,-(r-l)/2,(a-d)/2);
+  if(sw){c.lineJoin='round';c.lineWidth=sw;c.strokeStyle=ink;c.strokeText(ch,-(r-l)/2,(a-d)/2)}
+  return Math.max(r+l,a+d);
+}
+function glyphCanvas(ch,font,opt={}){
+  const wt=(FONTS[font]||{}).wt||400,c=mk(W),x=ctx2(c);x.fillStyle='#fff';x.fillRect(0,0,W,W);
   x.save();x.translate(-999,-999);const sz=glyph(x,ch,font,wt,100,'#fff');x.restore();
   const size=100*(opt.fill||.76)*W/Math.max(1,sz);
   x.save();x.translate(W/2+(opt.dx||0),W/2+(opt.dy||0));if(opt.rot)x.rotate(opt.rot*Math.PI/180);if(opt.sx)x.scale(opt.sx,opt.sy);
-  glyph(x,ch,font,wt,size,'#000');x.restore();return c;
+  glyph(x,ch,font,wt,size,'#000',opt.sw?opt.sw*size/100:0);x.restore();return c;
 }
-
+function inkFromWhite(c){ // 白地黒字 → 墨だけ（アルファ）
+  const o=mk(c.width,c.height),x=ctx2(o),im=ctx2(c).getImageData(0,0,c.width,c.height),d=im.data;
+  for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=d[i+1]=d[i+2]=20;d[i+3]=255-g}
+  x.putImageData(im,0,0);return o;
+}
+let rfSeq=0;
 async function renderFont(){
-  S.mSrc=await glyphCanvas(chOf(),$('mFont').value);drawModel();drawGuide();schedule();
+  const id=++rfSeq,{ch,msg}=readChar();
+  if(ch)S.ch=ch;
+  const f=$('mFont').value,ok=await loadFont(f,S.ch);
+  if(id!==rfSeq)return; // 新しい呼び出しがあれば古い結果は捨てる
+  const prevCh=S.mChForSheet;
+  S.mSrc=glyphCanvas(S.ch,f);S.mInk=inkFromWhite(S.mSrc);S.fontWarn=!ok;S.mChForSheet=S.ch+'|'+f;
+  if(prevCh&&prevCh!==S.mChForSheet)newSheet();
+  for(const o of $('mFont').options){const ready=o.value===f?ok:true;o.textContent=o.textContent.replace(/（未読込）$/,'')+(ready?'':'（未読込）')}
+  if(S.mKind==='font')setMsg('m',fontMsg(msg),S.fontWarn);
+  drawModel();drawGuide();schedule(280);
 }
+function fontMsg(extra){
+  if(S.fontWarn)return'筆文字フォントを読み込めませんでした（ネット接続をご確認ください）。いまのお手本は代わりの書体です。写真からお手本を読み込むこともできます。';
+  return extra||($('mFont').value==='Klee One'?'硬筆・教科書体は形の確認用です。線質は点数に入れません。':'一文字ずつ練習するのがおすすめです。');
+}
+function setMsg(side,t,warn){const e=$(side+'Msg');e.textContent=t;e.classList.toggle('warn',!!warn)}
+
+/* ---------- 紙・補助線 ---------- */
+function grid(c,s){
+  const g=$('guide').value;if(g==='none')return;
+  c.save();c.lineWidth=s/300;c.setLineDash([s/60,s/60]);
+  const L=(x0,y0,x1,y1,a)=>{c.strokeStyle=`rgba(212,54,26,${a})`;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
+  L(s/2,0,s/2,s,.35);
+  if(g==='nine'){for(const f of[1/3,2/3]){L(s*f,0,s*f,s,.2);L(0,s*f,s,s*f,.2)}}else L(0,s/2,s,s/2,.2);
+  if(g==='mi'){L(0,0,s,s,.16);L(s,0,0,s,.16)}
+  c.restore();
+}
+function paper(c,s){c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle=PAPER;c.fillRect(0,0,s,s);grid(c,s)}
+function fitR(w,h,s){const k=Math.min(s/w,s/h);return{k,ox:(s-w*k)/2,oy:(s-h*k)/2}}
+function fit(c,src,s){const f=fitR(src.width,src.height,s);c.drawImage(src,f.ox,f.oy,src.width*f.k,src.height*f.k)}
+function hint(c,s,t){c.font=`${s/24}px "Zen Kaku Gothic New",sans-serif`;c.textAlign='center';c.textBaseline='middle';const w=c.measureText(t).width+s/12;c.fillStyle='rgba(255,253,248,.95)';c.fillRect(s/2-w/2,s/2-s/30,w,s/15);c.fillStyle='#6d6a62';c.fillText(t,s/2,s/2)}
+function modelSrc(){return S.mKind==='font'?S.mSrc:S.mPhoto&&S.mPhoto.src}
 function drawModel(){
-  paper(mx,W);
-  const src=S.mKind==='font'?S.mSrc:S.mPhoto&&S.mPhoto.src;
-  if(!src){hint(mx,W,'写真を選んでください');return}
-  mx.globalCompositeOperation='multiply';fit(mx,src,W);mx.globalCompositeOperation='source-over';
+  paper(mx,W);const src=modelSrc();
+  if(!src)hint(mx,W,'写真を選んでください');
+  else{mx.globalCompositeOperation='multiply';fit(mx,src,W);mx.globalCompositeOperation='source-over'}
+  mmx.fillStyle=PAPER;mmx.fillRect(0,0,240,240);mmx.drawImage(mCv,0,0,240,240);
+  mCv.setAttribute('aria-label',S.mKind==='font'?`お手本の字「${S.ch}」（${(FONTS[$('mFont').value]||{}).name||''}）`:'お手本の写真');
 }
 function drawGuide(){
-  paper(gx,W);
-  if($('trace').checked&&S.mKind==='font'&&S.mSrc){gx.globalAlpha=.16;gx.globalCompositeOperation='multiply';gx.drawImage(S.mSrc,0,0);gx.globalAlpha=1;gx.globalCompositeOperation='source-over'}
+  paper(gx,W);const src=modelSrc();
+  if($('trace').checked&&src){gx.globalAlpha=.16;gx.globalCompositeOperation='multiply';fit(gx,src,W);gx.globalAlpha=1;gx.globalCompositeOperation='source-over'}
 }
 
 /* ---------- 筆 ---------- */
-let cur=null;
-function dot(c,p){c.beginPath();c.arc(p.x,p.y,p.w/2,0,7);c.fill()}
-function seg(c,a,b){
-  const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/(Math.min(a.w,b.w)*.12+.5)));
-  for(let i=1;i<=n;i++){const t=i/n;dot(c,{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,w:a.w+(b.w-a.w)*t})}
-}
-function redraw(){
-  ux.clearRect(0,0,W,W);if(S.base)ux.drawImage(S.base,0,0);
-  ux.fillStyle=SUMI;for(const s of S.strokes){dot(ux,s.pts[0]);for(let i=1;i<s.pts.length;i++)seg(ux,s.pts[i-1],s.pts[i])}
-}
+// 穂先を左上に向けた楕円の判子（長径:短径=1:0.55、右下がり35°）。横画は細く、縦画は太く出る。
+const ANG=35*Math.PI/180,RA=.6,RB=.33;
+function stamp(c,x,y,w){c.beginPath();c.ellipse(x,y,Math.max(.5,w*RA),Math.max(.5,w*RB),ANG,0,Math.PI*2);c.fill()}
+function seg(c,a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/(Math.min(a.w,b.w)*RB*.6+.4)));for(let i=1;i<=n;i++){const t=i/n;stamp(c,a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.w+(b.w-a.w)*t)}}
+function drawStroke(c,s){const p=s.pts;for(const q of s.pre||[])stamp(c,q.x,q.y,q.w);stamp(c,p[0].x,p[0].y,p[0].w);for(let i=1;i<p.length;i++)seg(c,p[i-1],p[i]);for(const q of s.st||[])stamp(c,q.x,q.y,q.w)}
+function redraw(){ux.clearRect(0,0,W,W);if(S.base)ux.drawImage(S.base,0,0);ux.fillStyle=SUMI;for(const s of S.strokes)drawStroke(ux,s);padUI()}
 function pos(e){const r=uCv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*W/r.height}}
+let cur=null;
+function clearSample(){if(!S.sample)return;S.base=null;S.sample=false;newSheet();setMsg('u','書き終わると、約1秒で添削します。');redraw()}
 uCv.addEventListener('pointerdown',e=>{
   if(S.uKind!=='pad'||e.button>0)return;e.preventDefault();
+  if(cur||e.isPrimary===false)return; // 2本目以降の指・手のひらは無視
   try{uCv.setPointerCapture(e.pointerId)}catch(_){}
-  if(S.sample){S.base=null;S.sample=false;$('uMsg').textContent='書き終わると自動で添削します。';redraw()}
+  clearSample();clearTimeout(timer);
   const sz=+$('bSize').value,p=pos(e);
-  cur={sz,pts:[{...p,w:sz*.6,t:e.timeStamp,v:0}]};S.strokes.push(cur);ux.fillStyle=SUMI;dot(ux,cur.pts[0]);
+  cur={id:e.pointerId,type:e.pointerType,t0:e.timeStamp,sz,pre:[{x:p.x-sz*.1,y:p.y-sz*.1,w:sz*.6}],pts:[{...p,w:sz*.7,t:e.timeStamp,v:0}],st:[]};
+  S.strokes.push(cur);ux.fillStyle=SUMI;drawStroke(ux,cur);padUI();
 });
 function addPt(e){
   const p=pos(e),pts=cur.pts,q=pts[pts.length-1],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<1.5)return;
-  const v=d/Math.max(1,e.timeStamp-q.t),sz=cur.sz;
-  const tgt=e.pointerType==='pen'&&e.pressure>0?sz*(.22+e.pressure*1.1):sz*Math.max(.32,Math.min(1.1,1.15-v*.3));
-  const n={x:p.x,y:p.y,w:q.w*.75+tgt*.25,t:e.timeStamp,v};pts.push(n);ux.fillStyle=SUMI;seg(ux,q,n);
+  const v=d/Math.max(1,e.timeStamp-q.t),sz=cur.sz,early=e.timeStamp-cur.t0<80;
+  let tgt=e.pointerType==='pen'&&e.pressure>0?sz*(.22+e.pressure*1.1):sz*Math.max(.32,Math.min(1.1,1.15-v*.3));
+  if(early)tgt=Math.max(tgt,sz*1.05); // 起筆の打ち込み
+  const n={x:p.x,y:p.y,w:q.w*(early?.5:.75)+tgt*(early?.5:.25),t:e.timeStamp,v};pts.push(n);ux.fillStyle=SUMI;seg(ux,q,n);
 }
-uCv.addEventListener('pointermove',e=>{if(!cur)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const x of ev.length?ev:[e])addPt(x)});
-function end(){
-  if(!cur)return;const p=cur.pts,n=p.length;
-  if(n>2&&p[n-1].v>.7){ // 払い：速く抜けたら細く伸ばす
-    const a=p[n-2],b=p[n-1],L=Math.hypot(b.x-a.x,b.y-a.y)||1;let q=b;
-    for(let i=1;i<=4;i++){const w=q.w*.62,nq={x:q.x+(b.x-a.x)/L*w*.9,y:q.y+(b.y-a.y)/L*w*.9,w,t:q.t,v:q.v};p.push(nq);seg(ux,q,nq);q=nq}
+uCv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==cur.id)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const x of ev.length?ev:[e])addPt(x)});
+function endStroke(e){
+  if(!cur||e.pointerId!==cur.id)return;
+  const s=cur,p=s.pts,n=p.length;cur=null;
+  let len=0;for(let i=1;i<n;i++)len+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);
+  if(s.type==='touch'&&len<8&&e.timeStamp-s.t0<120){S.strokes.pop();redraw();schedule(1200);return} // 誤タッチは捨てる
+  if(n>=3){
+    const b=p[n-1];let j=n-2;while(j>0&&b.t-p[j].t<60)j--;
+    const a=p[j],L=Math.hypot(b.x-a.x,b.y-a.y),v=L/Math.max(1,b.t-a.t),ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+    const left=ang>=110&&ang<=170,right=ang>=20&&ang<=70;
+    if(v>.5&&L>2&&(left||right)){ // 払い：左下・右下へ速く抜けたときだけ
+      const ux0=(b.x-a.x)/L,uy0=(b.y-a.y)/L,tl=Math.max(s.sz*.4,Math.min(s.sz*1.2,v*40)),w0=b.w*(right?1.15:1);
+      if(right)s.st.push({x:b.x,y:b.y,w:w0});
+      let q={...b,w:w0};for(let i=1;i<=10;i++){const t=i/10,nq={x:b.x+ux0*tl*t,y:b.y+uy0*tl*t,w:Math.max(.6,w0*(1-t*.95)),t:b.t,v:b.v,tail:1};p.push(nq);q=nq}
+    }else if(v<.15)s.st.push({x:b.x+1.5,y:b.y+1.5,w:b.w*1.1}); // 止め：右下へ押さえる
   }
-  cur=null;schedule();
+  redraw();schedule(1200);
 }
-uCv.addEventListener('pointerup',end);uCv.addEventListener('pointercancel',end);
-$('undo').onclick=()=>{if(S.strokes.length)S.strokes.pop();else{S.base=null;S.sample=false}redraw();schedule()};
-$('clear').onclick=()=>{S.strokes=[];S.base=null;S.sample=false;$('uMsg').textContent='書き終わると自動で添削します。';redraw();schedule()};
-$('bSize').addEventListener('input',()=>{});
-$('trace').addEventListener('change',drawGuide);
+uCv.addEventListener('pointerup',endStroke);uCv.addEventListener('pointercancel',endStroke);
+function padUI(){
+  const pad=S.uKind==='pad';
+  $('sBadge').hidden=!(pad&&S.sample);
+  $('cta').hidden=!(pad&&(S.sample||(!S.strokes.length&&!S.base)));
+  $('cta').textContent=S.sample?'ここに指でなぞって書いてみましょう':`「${S.mKind==='font'?S.ch:'お手本'}」を書いてみましょう`;
+}
+function newSheet(){S.sheet=uid();S.sheetPassed=false}
+let undoBuf=null,toastTimer=0;
+function toast(t,btn,fn,ms=5000){$('toastT').textContent=t;const b=$('toastB');b.hidden=!btn;b.textContent=btn||'';b.onclick=()=>{hideToast();fn&&fn()};$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,ms)}
+function hideToast(){$('toast').hidden=true}
+function clearPad(){
+  if(!S.strokes.length&&!S.base){schedule(280);return}
+  undoBuf={strokes:S.strokes,base:S.base,sample:S.sample,sheet:S.sheet,passed:S.sheetPassed};
+  S.strokes=[];S.base=null;S.sample=false;newSheet();setMsg('u','書き終わると、約1秒で添削します。');redraw();schedule(280);
+  if(undoBuf.strokes.length)toast('消しました','元に戻す',()=>{if(!undoBuf)return;Object.assign(S,{strokes:undoBuf.strokes,base:undoBuf.base,sample:undoBuf.sample,sheet:undoBuf.sheet,sheetPassed:undoBuf.passed});undoBuf=null;redraw();schedule(280)});
+}
+$('undo').onclick=()=>{if(S.strokes.length)S.strokes.pop();else{S.base=null;S.sample=false}redraw();schedule(600)};
+$('clear').onclick=clearPad;
+$('mm').onclick=()=>$('mm').classList.toggle('big');
+
+/* ---------- 設定 ---------- */
+const PKEY='shodo-pref-v1';
+function savePrefs(){store.set(PKEY,{size:+$('bSize').value,trace:$('trace').checked,guide:$('guide').value,norec:$('norec').checked})}
+function applyPrefs(){
+  const p=store.get(PKEY,{});
+  if(isFinite(p.size))$('bSize').value=p.size;
+  $('trace').checked=typeof p.trace==='boolean'?p.trace:MOBILE.matches;
+  if(['none','cross','nine','mi'].includes(p.guide))$('guide').value=p.guide;
+  $('norec').checked=!!p.norec;bDot();
+}
+function bDot(){const r=uCv.getBoundingClientRect().width||300,d=Math.max(4,+$('bSize').value*.95*r/W);Object.assign($('bDot').style,{width:d+'px',height:d+'px'})}
+$('bSize').addEventListener('input',()=>{bDot();savePrefs()});
+$('trace').addEventListener('change',()=>{drawGuide();savePrefs()});
+$('guide').addEventListener('change',()=>{drawModel();drawGuide();if(S.uKind==='photo')drawUserPhoto();drawOverlay();savePrefs()});
+$('norec').addEventListener('change',()=>{savePrefs();$('recState').textContent=$('norec').checked?'記録しない設定です（練習モード）。':''});
+addEventListener('resize',bDot);
 
 /* ---------- 写真 ---------- */
 function otsu(g){const h=new Float64Array(256);for(const v of g)h[v]++;const n=g.length;let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];
   let sB=0,wB=0,best=-1,t=128;for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];const v=wB*wF*(sB/wB-(sum-sB)/wF)**2;if(v>best){best=v;t=i+1}}return t}
 async function loadPhoto(file){
-  const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();
-  const k=Math.min(1,700/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
-  const c=mk(w,h),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
-  const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
-  return{w,h,g,auto:otsu(g)};
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    if(img.width<16||img.height<16)throw Object.assign(new Error('small'),{small:1});
+    const k=Math.min(1,700/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+    const c=mk(w,h),x=ctx2(c);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0;i<w*h;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+    return{w,h,g,auto:otsu(g)};
+  }finally{URL.revokeObjectURL(url)}
 }
 function binarize(ph,thr){
   const{w,h,g}=ph,m=new Uint8Array(w*h);for(let i=0;i<w*h;i++)m[i]=g[i]<thr?1:0;
-  ph.m=clean(m,w,h);const c=mk(w,h),x=c.getContext('2d'),im=x.createImageData(w,h);
+  ph.m=clean(m,w,h);const c=mk(w,h),x=ctx2(c),im=x.createImageData(w,h);
   let ink=0;for(let i=0;i<w*h;i++){const v=ph.m[i]?20:255;ink+=ph.m[i];im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}
   x.putImageData(im,0,0);ph.src=c;ph.ratio=ink/(w*h);
 }
-function photoMsg(ph){return ph.ratio>.4?'墨と判定された部分が多すぎます。「墨の判定」を左へ動かしてください。':ph.ratio<.005?'墨がほとんど見つかりません。「墨の判定」を右へ動かしてください。':'紙の影や罫線が残るときは「墨の判定」で調整してください。'}
-function drawUserPhoto(){paper(px,W);if(!S.uPhoto){hint(px,W,'写真を選んでください');return}px.globalCompositeOperation='multiply';fit(px,S.uPhoto.src,W);px.globalCompositeOperation='source-over'}
+function photoMsg(ph,side){
+  if(ph.ratio>.5)return'墨と判定された部分が多すぎて添削できません。「墨の判定」を左へ動かしてください。';
+  if(ph.ratio>.4)return'墨と判定された部分が多すぎます。「墨の判定」を左へ動かしてください。';
+  if(ph.ratio<.005)return'墨がほとんど見つかりません。「墨の判定」を右へ動かしてください。';
+  return side==='u'?'名前や影が入るときは、写真の上で添削する字を指で四角く囲んでください。':'紙の影や罫線が残るときは「墨の判定」で調整してください。';
+}
+const CROPKEY='shodo-crop-v1';
+S.uCrop=(c=>Array.isArray(c)&&c.length===4&&c.every(v=>isFinite(v)&&v>=0&&v<=1)&&c[2]>c[0]&&c[3]>c[1]?c:null)(store.get(CROPKEY,null));
+let drag=null;
+function drawUserPhoto(){
+  paper(px,W);uPh.classList.toggle('sel',!!S.uPhoto);
+  if(!S.uPhoto){hint(px,W,'ここをタップして写真を選ぶ');return}
+  const ph=S.uPhoto,f=fitR(ph.w,ph.h,W);px.globalCompositeOperation='multiply';px.drawImage(ph.src,f.ox,f.oy,ph.w*f.k,ph.h*f.k);px.globalCompositeOperation='source-over';
+  const cr=drag?drag.r:S.uCrop&&[f.ox+S.uCrop[0]*ph.w*f.k,f.oy+S.uCrop[1]*ph.h*f.k,f.ox+S.uCrop[2]*ph.w*f.k,f.oy+S.uCrop[3]*ph.h*f.k];
+  if(cr){const[a,b,c,d]=[Math.min(cr[0],cr[2]),Math.min(cr[1],cr[3]),Math.max(cr[0],cr[2]),Math.max(cr[1],cr[3])];
+    px.fillStyle='rgba(20,19,15,.42)';px.fillRect(0,0,W,b);px.fillRect(0,d,W,W-d);px.fillRect(0,b,a,d-b);px.fillRect(c,b,W-c,d-b);
+    px.strokeStyle='#d4361a';px.lineWidth=3;px.setLineDash([10,6]);px.strokeRect(a,b,c-a,d-b);px.setLineDash([])}
+  $('cropAll').disabled=!S.uCrop;
+}
+function phPos(e){const r=uPh.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*W/r.height}}
+uPh.addEventListener('pointerdown',e=>{
+  if(!S.uPhoto){$('uFile').click();return}
+  if(drag||e.button>0)return;e.preventDefault();try{uPh.setPointerCapture(e.pointerId)}catch(_){}
+  const p=phPos(e);drag={id:e.pointerId,r:[p.x,p.y,p.x,p.y]};
+});
+uPh.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=phPos(e);drag.r[2]=p.x;drag.r[3]=p.y;drawUserPhoto()});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;const r=drag.r;drag=null;
+  const ph=S.uPhoto,f=fitR(ph.w,ph.h,W),nx=v=>clamp01((v-f.ox)/(ph.w*f.k)),ny=v=>clamp01((v-f.oy)/(ph.h*f.k));
+  const c=[nx(Math.min(r[0],r[2])),ny(Math.min(r[1],r[3])),nx(Math.max(r[0],r[2])),ny(Math.max(r[1],r[3]))];
+  if((c[2]-c[0])*ph.w<12||(c[3]-c[1])*ph.h<12){drawUserPhoto();return} // タップだけなら変えない
+  S.uCrop=c;store.set(CROPKEY,c);drawUserPhoto();setMsg('u','囲んだ範囲だけで添削します。囲み直すこともできます。');newSheet();schedule(280);
+}
+uPh.addEventListener('pointerup',endDrag);uPh.addEventListener('pointercancel',endDrag);
+$('cropAll').onclick=()=>{S.uCrop=null;try{localStorage.removeItem(CROPKEY)}catch(e){}drawUserPhoto();if(S.uPhoto)setMsg('u',photoMsg(S.uPhoto,'u'));newSheet();schedule(280)};
+function cropped(ph,cr){
+  if(!cr)return{m:ph.m,w:ph.w,h:ph.h};
+  const x0=Math.floor(cr[0]*ph.w),y0=Math.floor(cr[1]*ph.h),x1=Math.max(x0+1,Math.ceil(cr[2]*ph.w)),y1=Math.max(y0+1,Math.ceil(cr[3]*ph.h)),w=x1-x0,h=y1-y0,m=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)m.set(ph.m.subarray((y0+y)*ph.w+x0,(y0+y)*ph.w+x1),y*w);
+  return{m,w,h};
+}
 async function onFile(inp,side){
   const f=inp.files&&inp.files[0];if(!f)return;
-  try{const ph=await loadPhoto(f),thr=$(side+'Thr');thr.value=ph.auto;binarize(ph,ph.auto);
-    if(side==='m'){S.mPhoto=ph;drawModel()}else{S.uPhoto=ph;drawUserPhoto()}
-    $(side+'Msg').textContent=photoMsg(ph);schedule();
-  }catch(e){$(side+'Msg').textContent='この画像は読み込めませんでした。JPEGかPNGでお試しください。'}
+  try{const ph=await loadPhoto(f),thr=$(side+'Thr');thr.value=ph.auto;thr.disabled=false;binarize(ph,ph.auto);
+    if(side==='m'){S.mPhoto=ph;drawModel();drawGuide()}else{S.uPhoto=ph;newSheet();drawUserPhoto()}
+    setMsg(side,photoMsg(ph,side),ph.ratio>.4||ph.ratio<.005);
+  }catch(e){
+    if(side==='m'){S.mPhoto=null;drawModel();drawGuide()}else{S.uPhoto=null;drawUserPhoto()}
+    $(side+'Thr').disabled=true;
+    setMsg(side,e&&e.small?'画像が小さすぎます。字が大きく写った写真を選んでください。':'この画像は読み込めませんでした。JPEGかPNGでお試しください。',true);
+  }finally{inp.value=''}
+  schedule(280);
 }
 $('mFile').addEventListener('change',e=>onFile(e.target,'m'));
 $('uFile').addEventListener('change',e=>onFile(e.target,'u'));
-for(const s of['m','u'])$(s+'Thr').addEventListener('input',()=>{const ph=s==='m'?S.mPhoto:S.uPhoto;if(!ph)return;binarize(ph,+$(s+'Thr').value);s==='m'?drawModel():drawUserPhoto();$(s+'Msg').textContent=photoMsg(ph);schedule()});
+for(const s of['m','u'])$(s+'Thr').addEventListener('input',()=>{const ph=s==='m'?S.mPhoto:S.uPhoto;if(!ph)return;binarize(ph,+$(s+'Thr').value);if(s==='m'){drawModel();drawGuide()}else drawUserPhoto();setMsg(s,photoMsg(ph,s),ph.ratio>.4||ph.ratio<.005);schedule(280)});
 
 /* ---------- タブ ---------- */
-function tabs(a,b,on){a.classList.toggle('on',on);b.classList.toggle('on',!on)}
-$('mT1').onclick=()=>{S.mKind='font';tabs($('mT1'),$('mT2'),true);$('mFontCtl').hidden=false;$('mPhotoCtl').hidden=true;$('mMsg').textContent='一文字ずつ練習するのがおすすめです。';drawModel();drawGuide();schedule()};
-$('mT2').onclick=()=>{S.mKind='photo';tabs($('mT1'),$('mT2'),false);$('mFontCtl').hidden=true;$('mPhotoCtl').hidden=false;$('mMsg').textContent=S.mPhoto?photoMsg(S.mPhoto):'先生のお手本や手本帳を、真上から明るい所で撮ってください。';drawModel();drawGuide();schedule()};
-$('uT1').onclick=()=>{S.uKind='pad';tabs($('uT1'),$('uT2'),true);$('uPadCtl').hidden=false;$('uPhotoCtl').hidden=true;uPh.hidden=true;uCv.hidden=false;gCv.hidden=false;schedule()};
-$('uT2').onclick=()=>{S.uKind='photo';tabs($('uT1'),$('uT2'),false);$('uPadCtl').hidden=true;$('uPhotoCtl').hidden=false;uPh.hidden=false;uCv.hidden=true;gCv.hidden=true;drawUserPhoto();$('uMsg').textContent=S.uPhoto?photoMsg(S.uPhoto):'半紙を真上から、影が入らないように撮ってください。字の周りだけに切り抜くとより正確です。';schedule()};
-$('mChar').addEventListener('input',renderFont);$('mFont').addEventListener('change',renderFont);
+function tabs(a,b,on){a.setAttribute('aria-pressed',on);b.setAttribute('aria-pressed',!on)}
+$('mT1').onclick=()=>{S.mKind='font';tabs($('mT1'),$('mT2'),true);$('mFontCtl').hidden=false;$('mPhotoCtl').hidden=true;setMsg('m',fontMsg(readChar().msg),S.fontWarn);newSheet();drawModel();drawGuide();padUI();schedule(280)};
+$('mT2').onclick=()=>{S.mKind='photo';tabs($('mT1'),$('mT2'),false);$('mFontCtl').hidden=true;$('mPhotoCtl').hidden=false;setMsg('m',S.mPhoto?photoMsg(S.mPhoto,'m'):'先生のお手本や手本帳を、真上から明るい所で撮ってください。');newSheet();drawModel();drawGuide();padUI();schedule(280)};
+$('uT1').onclick=()=>{S.uKind='pad';tabs($('uT1'),$('uT2'),true);$('uPadCtl').hidden=false;$('uPhotoCtl').hidden=true;uPh.hidden=true;uCv.hidden=false;gCv.hidden=false;newSheet();padUI();schedule(280)};
+$('uT2').onclick=()=>{S.uKind='photo';if(S.sample){S.base=null;S.sample=false;redraw()}tabs($('uT1'),$('uT2'),false);$('uPadCtl').hidden=true;$('uPhotoCtl').hidden=false;uPh.hidden=false;uCv.hidden=true;gCv.hidden=true;drawUserPhoto();setMsg('u',S.uPhoto?photoMsg(S.uPhoto,'u'):'半紙を真上から、影が入らないように撮ってください。読み込んだ後、添削する字を指で囲めます。');newSheet();padUI();schedule(280)};
+$('mChar').addEventListener('compositionstart',()=>{S.composing=true});
+$('mChar').addEventListener('compositionend',()=>{S.composing=false;renderFont()});
+$('mChar').addEventListener('input',e=>{if(S.composing||e.isComposing)return;renderFont()});
+$('mFont').addEventListener('change',renderFont);
 
 /* ---------- 画像処理 ---------- */
 function label(m,w,h){
@@ -270,148 +571,469 @@ function label(m,w,h){
   return{lab,comps};
 }
 function clean(m,w,h){const{lab,comps}=label(m,w,h);let t=0;for(const c of comps)t+=c.a;const min=Math.max(6,t*.004),keep=new Uint8Array(comps.length+1);for(const c of comps)keep[c.id]=c.a>=min?1:0;const o=new Uint8Array(w*h);for(let i=0;i<w*h;i++)o[i]=keep[lab[i]];return o}
-function fromCanvas(c){const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let i=0;i<w*h;i++)m[i]=d[i*4+3]>110&&d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114<128?1:0;return{m:clean(m,w,h),w,h}}
-function fromPad(){const w=W,d=ux.getImageData(0,0,w,w).data,m=new Uint8Array(w*w);for(let i=0;i<w*w;i++)m[i]=d[i*4+3]>110?1:0;return{m:clean(m,w,w),w,h:w}}
-
-function prep(s){
-  if(!s)return null;const{m,w,h}=s;let x0=w,y0=h,x1=-1,y1=-1,t=0;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[y*w+x]){t++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  if(t<40)return null;
-  const bw=x1-x0+1,bh=y1-y0+1,k=.84*N/Math.max(bw,bh),cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,n=new Uint8Array(N*N);
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let c=0;for(const oy of[.25,.75])for(const oX of[.25,.75]){const sx=Math.floor(cx+(x+oX-N/2)/k),sy=Math.floor(cy+(y+oy-N/2)/k);if(sx>=0&&sy>=0&&sx<w&&sy<h&&m[sy*w+sx])c++}n[y*N+x]=c>=2?1:0}
-  let A=0,P=0,gxs=0,gys=0;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(!n[i])continue;A++;gxs+=x;gys+=y;if(x==0||y==0||x==N-1||y==N-1||!n[i-1]||!n[i+1]||!n[i-N]||!n[i+N])P++}
-  return{n,A,ar:bw/bh,wd:2*A/Math.max(1,P),gx:gxs/A/N-.5,gy:gys/A/N-.5,fs:Math.max(bw,bh)/Math.max(w,h),fx:cx/w-.5,fy:cy/h-.5};
-}
-function dt(m){
-  const d=new Float32Array(N*N),D=1.4142;for(let i=0;i<N*N;i++)d[i]=m[i]?0:1e6;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let v=d[i];if(x>0)v=Math.min(v,d[i-1]+1);if(y>0){v=Math.min(v,d[i-N]+1);if(x>0)v=Math.min(v,d[i-N-1]+D);if(x<N-1)v=Math.min(v,d[i-N+1]+D)}d[i]=v}
-  for(let y=N-1;y>=0;y--)for(let x=N-1;x>=0;x--){const i=y*N+x;let v=d[i];if(x<N-1)v=Math.min(v,d[i+1]+1);if(y<N-1){v=Math.min(v,d[i+N]+1);if(x<N-1)v=Math.min(v,d[i+N+1]+D);if(x>0)v=Math.min(v,d[i+N-1]+D)}d[i]=v}
+function fromWhite(c){const w=c.width,h=c.height,d=ctx2(c).getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let i=0;i<w*h;i++)m[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114<128?1:0;return{m:clean(m,w,h),w,h}}
+function fromPad(){const d=ux.getImageData(0,0,W,W).data,m=new Uint8Array(W*W);for(let i=0;i<W*W;i++)m[i]=d[i*4+3]>110?1:0;return{m:clean(m,W,W),w:W,h:W}}
+function maskCanvas(s){const c=mk(s.w,s.h),x=ctx2(c),im=x.createImageData(s.w,s.h);for(let i=0;i<s.w*s.h;i++)if(s.m[i]){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=20;im.data[i*4+3]=255}x.putImageData(im,0,0);return c}
+function dt(m,w=N,h=N){
+  const d=new Float32Array(w*h),D=1.4142;for(let i=0;i<w*h;i++)d[i]=m[i]?0:1e6;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=d[i];if(x>0)v=Math.min(v,d[i-1]+1);if(y>0){v=Math.min(v,d[i-w]+1);if(x>0)v=Math.min(v,d[i-w-1]+D);if(x<w-1)v=Math.min(v,d[i-w+1]+D)}d[i]=v}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;let v=d[i];if(x<w-1)v=Math.min(v,d[i+1]+1);if(y<h-1){v=Math.min(v,d[i+w]+1);if(x<w-1)v=Math.min(v,d[i+w+1]+D);if(x>0)v=Math.min(v,d[i+w-1]+D)}d[i]=v}
   return d;
 }
-function rotate(m,deg){
-  const r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r),h=N/2,o=new Uint8Array(N*N);
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=x+.5-h,dy=y+.5-h,sx=Math.floor(c*dx+s*dy+h),sy=Math.floor(-s*dx+c*dy+h);if(sx>=0&&sy>=0&&sx<N&&sy<N)o[y*N+x]=m[sy*N+sx]}
-  return o;
+function thin(src){ // Zhang-Suen 細線化
+  const m=src.slice(),del=[];let ch=true;
+  for(let i=0;i<N;i++){m[i]=m[(N-1)*N+i]=m[i*N]=m[i*N+N-1]=0}
+  while(ch){ch=false;for(let pass=0;pass<2;pass++){del.length=0;
+    for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(!m[i])continue;
+      const p2=m[i-N],p3=m[i-N+1],p4=m[i+1],p5=m[i+N+1],p6=m[i+N],p7=m[i+N-1],p8=m[i-1],p9=m[i-N-1],B=p2+p3+p4+p5+p6+p7+p8+p9;
+      if(B<2||B>6)continue;
+      if((!p2&&p3)+(!p3&&p4)+(!p4&&p5)+(!p5&&p6)+(!p6&&p7)+(!p7&&p8)+(!p8&&p9)+(!p9&&p2)!==1)continue;
+      if(pass===0?(p2&&p4&&p6)||(p4&&p6&&p8):(p2&&p4&&p8)||(p2&&p6&&p8))continue;
+      del.push(i)}
+    if(del.length){ch=true;for(const i of del)m[i]=0}}}
+  return m;
 }
-function fsc(U,M,dU,dM,r){let u=0,ui=0,m=0,mi=0;for(let i=0;i<N*N;i++){if(U[i]){u++;if(dM[i]<=r)ui++}if(M[i]){m++;if(dU[i]<=r)mi++}}const P=ui/Math.max(1,u),R=mi/Math.max(1,m);return P+R?2*P*R/(P+R):0}
-const loc=(x,y)=>((x<N*.37?'左':x>N*.63?'右':'')+(y<N*.37?'上':y>N*.63?'下':''))||'中央';
-function dir(dx,dy){const L=Math.hypot(dx,dy);let s='';if(Math.abs(dx)>L*.38)s+=dx>0?'右':'左';if(Math.abs(dy)>L*.38)s+=dy>0?'下':'上';return s}
-const pct=v=>Math.round(Math.abs(v)*100);
+function dirInfo(sk,sp){
+  const H=new Float64Array(8),ang=new Float32Array(sp.length);
+  sp.forEach((i,j)=>{const x=i%N,y=(i-x)/N;let n=0,mx=0,my=0,xx=0,yy=0,xy=0;
+    for(let dy=-4;dy<=4;dy++){const Y=y+dy;if(Y<0||Y>=N)continue;for(let dx=-4;dx<=4;dx++){const X=x+dx;if(X<0||X>=N||!sk[Y*N+X])continue;n++;mx+=dx;my+=dy;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy}}
+    mx/=n;my/=n;let a=.5*Math.atan2(2*(xy/n-mx*my),(xx/n-mx*mx)-(yy/n-my*my));if(a<0)a+=Math.PI;ang[j]=a;
+    const b=a/Math.PI*8,b0=Math.floor(b)%8,f=b-Math.floor(b);H[b0]+=1-f;H[(b0+1)%8]+=f});
+  const s=H.reduce((a,b)=>a+b,0)||1;for(let i=0;i<8;i++)H[i]/=s;
 
+  // 中心線：ほぼ縦向きの骨格が集まる x
+  const hx=new Float64Array(N);let nv=0;sp.forEach((i,j)=>{if(Math.abs(ang[j]-Math.PI/2)<Math.PI/9){hx[i%N]++;nv++}});
+  let bx=-1,bv=0;for(let x=2;x<N-2;x++){const v=hx[x-2]+hx[x-1]+hx[x]+hx[x+1]+hx[x+2];if(v>bv){bv=v;bx=x}}
+  let vline=null;if(bv>=Math.max(14,sp.length*.1)){let s=0,w=0;for(let x=bx-2;x<=bx+2;x++){s+=x*hx[x];w+=hx[x]}vline=s/w+.5}
+  return{H,vline};
+}
+function prep(s,fix){
+  if(!s)return null;const{m,w,h}=s;let t=0;const hx=new Float64Array(w),hy=new Float64Array(h);
+  for(let y=0;y<h;y++){const r=y*w;for(let x=0;x<w;x++)if(m[r+x]){t++;hx[x]++;hy[y]++}}
+  if(t<40)return null;
+  let sx=0,sy=0;for(let x=0;x<w;x++)sx+=hx[x]*(x+.5);for(let y=0;y<h;y++)sy+=hy[y]*(y+.5);
+  const cx=sx/t,cy=sy/t;let vx=0,vy=0;for(let x=0;x<w;x++)vx+=hx[x]*(x+.5-cx)**2;for(let y=0;y<h;y++)vy+=hy[y]*(y+.5-cy)**2;
+  const sdx=Math.sqrt(vx/t)+.5,sdy=Math.sqrt(vy/t)+.5,rg=Math.hypot(sdx,sdy);
+  const q=(H,p)=>{let a=0;for(let i=0;i<H.length;i++){a+=H[i];if(a>=p*t)return i}return H.length-1};
+  const x0=q(hx,.02),x1=q(hx,.98)+1,y0=q(hy,.02),y1=q(hy,.98)+1,bs=Math.max(x1-x0,y1-y0,1);
+  const k=fix?fix.k:RG*N/rg,ccx=fix?fix.cx:cx,ccy=fix?fix.cy:cy,n=new Uint8Array(N*N);
+  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){let c=0;for(const oy of[.25,.75])for(const oX of[.25,.75]){const X=Math.floor(ccx+(x+oX-N/2)/k),Y=Math.floor(ccy+(y+oy-N/2)/k);if(X>=0&&Y>=0&&X<w&&Y<h&&m[Y*w+X])c++}n[y*N+x]=c>=2?1:0}
+  let A=0;for(let i=0;i<N*N;i++)A+=n[i];
+  const sk=thin(n),sp=[];for(let i=0;i<N*N;i++)if(sk[i])sp.push(i);
+  const di=dirInfo(sk,sp);
+  return{n,A,sk,sp,L:Math.max(1,sp.length),wd:A/Math.max(1,sp.length),k,cx:ccx,cy:ccy,rg,t,ar:sdx/sdy,el:Math.min(sdx,sdy)/Math.max(sdx,sdy),gx:(cx-(x0+x1)/2)/bs,gy:(cy-(y0+y1)/2)/bs,fs:rg/Math.max(w,h),fx:cx/w-.5,fy:cy/h-.5,H:di.H,vline:di.vline};
+}
+const cred=(d,r)=>d<=r*.5?1:d>=r*1.6?0:1-(d-r*.5)/(r*1.1);
+function skMatch(U,M,dUs,dMs,r,a,tx=0,ty=0,sc=1,st=1){ // ユーザーの骨格を 回転a・拡大sc・平行移動t してお手本と比べる（st：点の間引き）
+  const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180),h=N/2;let P=0,R=0,nu=0,nm=0;
+  for(let k=0;k<U.sp.length;k+=st){const i=U.sp[k];nu++;const x=i%N+.5-h,y=(i-i%N)/N+.5-h,X=Math.floor(sc*(c*x-s*y)+h+tx),Y=Math.floor(sc*(s*x+c*y)+h+ty);if(X>=0&&Y>=0&&X<N&&Y<N)P+=cred(dMs[Y*N+X],r)}
+  for(let k=0;k<M.sp.length;k+=st){const i=M.sp[k];nm++;const x=(i%N+.5-h-tx)/sc,y=((i-i%N)/N+.5-h-ty)/sc,X=Math.floor(c*x+s*y+h),Y=Math.floor(-s*x+c*y+h);if(X>=0&&Y>=0&&X<N&&Y<N)R+=cred(dUs[Y*N+X],r*sc)}
+  P/=Math.max(1,nu);R/=Math.max(1,nm);return{P,R,F:P+R?2*P*R/(P+R):0,a,tx,ty,sc};
+}
+function bestMatch(U,M,dUs,dMs,r){
+  let best={F:-1},flat={F:-1};
+  for(let a=-12;a<=12;a+=3)for(let tx=-9;tx<=9;tx+=3)for(let ty=-9;ty<=9;ty+=3)for(const sc of[.92,1,1.08]){const m=skMatch(U,M,dUs,dMs,r,a,tx,ty,sc,3);if(m.F>best.F)best=m;if(!a&&m.F>flat.F)flat=m}
+  const ref=b=>{let o=b;for(const da of[-1.5,0,1.5])for(const dx of[-1.5,0,1.5])for(const dy of[-1.5,0,1.5])for(const ds of[-.04,0,.04]){const m=skMatch(U,M,dUs,dMs,r,b.a+da,b.tx+dx,b.ty+dy,b.sc+ds);if(m.F>o.F)o=m}return o};
+  return{best:ref(best),flat:ref({...flat,a:0})};
+}
+function paperPR(ms,us){ // 紙面のままの重なり（書きかけ判定用、120マス）
+  const G=120,f=W/G,dn=s=>{const o=new Uint8Array(G*G);for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++)if(s.m[y*s.w+x])o[Math.min(G-1,y/f|0)*G+Math.min(G-1,x/f|0)]=1;return o};
+  const M=dn(ms),U=dn(us),dM=dt(M,G,G),dU=dt(U,G,G);let u=0,ui=0,m=0,mi=0;
+  for(let i=0;i<G*G;i++){if(U[i]){u++;if(dM[i]<=6)ui++}if(M[i]){m++;if(dU[i]<=6)mi++}}
+  return{P:ui/Math.max(1,u),R:mi/Math.max(1,m)};
+}
+const loc=(x,y)=>((x<N*.4?'左':x>N*.6?'右':'')+(y<N*.4?'上':y>N*.6?'下':''))||'中央';
+function dirW(dx,dy){const L=Math.hypot(dx,dy);let s='';if(Math.abs(dx)>L*.38)s+=dx>0?'右':'左';if(Math.abs(dy)>L*.38)s+=dy>0?'下':'上';return s}
+const deg=v=>v<.2?'やや':v<.4?'かなり':'大きく';
+
+/* 手書きの画：正規化座標・種類 */
+function strokeInfo(U){
+  if(S.uKind!=='pad'||!S.strokes.length||S.base||S.strokes.length>30)return[]; // なぞり書きのような細切れの画は番号で呼ばない
+  let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;for(const s of S.strokes)for(const p of s.pts){if(p.x<bx0)bx0=p.x;if(p.x>bx1)bx1=p.x;if(p.y<by0)by0=p.y;if(p.y>by1)by1=p.y}
+  const size=Math.max(20,bx1-bx0,by1-by0);
+  return S.strokes.map((s,k)=>{
+    const P=s.pts.filter(p=>!p.tail),a=P[0],b=P[P.length-1];let len=0;for(let i=1;i<P.length;i++)len+=Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);
+    let mxx=0,myy=0,mxy=0,mx=0,my=0;for(const p of P){mx+=p.x;my+=p.y}mx/=P.length;my/=P.length;for(const p of P){mxx+=(p.x-mx)**2;myy+=(p.y-my)**2;mxy+=(p.x-mx)*(p.y-my)}
+    const tr=mxx+myy,dd=Math.sqrt(Math.max(0,(mxx-myy)**2/4+mxy*mxy)),l1=tr/2+dd,l2=Math.max(1e-6,tr/2-dd),el=Math.sqrt(l1/l2);
+    const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;let type=null;
+    if(len<size*.14)type='点';
+    else if(el>=2.2){if(ang>=-25&&ang<=25)type='横画';else if(ang>=65&&ang<=115)type='縦画';else if(ang>115&&ang<=170)type='左払い';else if(ang>25&&ang<65)type=len<size*.3?'点':'右払い'}
+    else{ // 折れ：横に進んでから下へ
+      const m=P[Math.floor(P.length*.45)];const a1=Math.atan2(m.y-a.y,m.x-a.x)*180/Math.PI,a2=Math.atan2(b.y-m.y,b.x-m.x)*180/Math.PI;
+      if(Math.abs(a1)<30&&a2>60&&a2<120)type='折れ'}
+    let hook=false;
+    if(type==='横画'&&len>size*.25){let acc=0,j=P.length-1;while(j>0&&acc<Math.max(len*.12,10)){acc+=Math.hypot(P[j].x-P[j-1].x,P[j].y-P[j-1].y);j--}
+      let acc2=0,j2=P.length-1;while(j2>0&&acc2<Math.max(len*.05,8)){acc2+=Math.hypot(P[j2].x-P[j2-1].x,P[j2].y-P[j2-1].y);j2--}
+      const q=P[j],q2=P[j2],t=Math.atan2(b.y-q2.y,b.x-q2.x)*180/Math.PI,bd=Math.atan2(q.y-a.y,q.x-a.x)*180/Math.PI;hook=Math.abs(t-bd)>55&&Math.hypot(b.x-q.x,b.y-q.y)>size*.025}
+    if(type&&P.length>6){const q=P[Math.floor(P.length*.85)],body=Math.atan2(q.y-a.y,q.x-a.x),tail=Math.atan2(b.y-q.y,b.x-q.x);let df=Math.abs(body-tail)*180/Math.PI;if(df>180)df=360-df;if(df>100&&Math.hypot(b.x-q.x,b.y-q.y)>4)type+='・はね'}
+    const np=P.map(p=>({x:(p.x-U.cx)*U.k+N/2,y:(p.y-U.cy)*U.k+N/2}));
+    const ws=P.map(p=>p.w),wm=ws.reduce((x,y)=>x+y,0)/ws.length,cv=Math.sqrt(ws.reduce((x,y)=>x+(y-wm)**2,0)/ws.length)/Math.max(1e-6,wm);
+    return{k:k+1,type,np,len,cv,hook,name:type?`${k+1}画目（${type}）`:`${k+1}画目`};
+  });
+}
+function nearStroke(SI,c,maxD){
+  let best=null,bd=1e9,bi=0;
+  for(const s of SI)s.np.forEach((p,i)=>{const x=Math.max(c.x0,Math.min(c.x1,p.x)),y=Math.max(c.y0,Math.min(c.y1,p.y)),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=s;bi=i}});
+  if(!best||bd>maxD)return null;
+  return{s:best,end:bi<best.np.length*.18||bi>best.np.length*.82};
+}
+
+/* ---------- 添削 ---------- */
 function analyze(){
-  const mSide=S.mKind==='font'?(S.mSrc&&fromCanvas(S.mSrc)):(S.mPhoto&&{m:S.mPhoto.m,w:S.mPhoto.w,h:S.mPhoto.h});
-  const uSide=S.uKind==='pad'?fromPad():(S.uPhoto&&{m:S.uPhoto.m,w:S.uPhoto.w,h:S.uPhoto.h});
-  const M=prep(mSide),U=prep(uSide),framed=S.mKind==='font'&&S.uKind==='pad';
-  if(!M||!U){S.last={M,U,empty:true};show();return}
-  const r=6,dM=dt(M.n),dU=dt(U.n),F0=fsc(U.n,M.n,dU,dM,r);
-  let best={a:0,f:F0};
-  for(let a=-12;a<=12;a+=1.5){if(!a)continue;const R=rotate(U.n,a),f=fsc(R,M.n,dt(R),dM,r);if(f>best.f)best={a,f}}
+  clearTimeout(timer);busy(false);
+  const framed=S.mKind==='font'&&S.uKind==='pad',hand=S.uKind==='pad'&&S.strokes.length>0&&!S.base;
+  // お手本側の下ごしらえは、お手本が変わらない限り使い回す
+  const mKey=S.mKind==='font'?S.mSrc:S.mPhoto&&S.mPhoto.m;
+  if(!S.mc||S.mc.key!==mKey){const side=S.mKind==='font'?(S.mSrc&&fromWhite(S.mSrc)):(S.mPhoto&&{m:S.mPhoto.m,w:S.mPhoto.w,h:S.mPhoto.h}),P=prep(side);
+    S.mc={key:mKey,side,M:P,dMs:P&&dt(P.sk),dM:P&&dt(P.n),dMs5:null,ink:null,hM:null}}
+  const mSide=S.mc.side;
+  const uSide=S.uKind==='pad'?fromPad():(S.uPhoto&&cropped(S.uPhoto,S.uCrop));
+  const ch=S.mKind==='font'?S.ch:'写';
+  if(S.uKind==='photo'&&S.uPhoto&&S.uPhoto.ratio>.5){S.last={empty:true,why:'dark'};show();return}
+  const M=S.mc.M,U0=prep(uSide);
+  if(!M||!U0){S.last={M,U:U0,empty:true};show();return}
+  const est=S.mKind==='font'?STROKES[ch]:null,nS=S.strokes.length;
+  // 書きかけ判定
+  if(hand&&framed){
+    const pr=paperPR(mSide,uSide),fewer=est&&nS<=est-Math.max(1,Math.round(est*.34));
+    let ul=0;for(const s of S.strokes){const p=s.pts.filter(q=>!q.tail);for(let i=1;i<p.length;i++)ul+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y)}
+    const lr=ul/(M.L/M.k*1.1); // 書いた画の長さ ÷ お手本の骨格の長さ（紙面）
+    if((fewer&&lr<.65)||(pr.R<.45&&pr.P>=.75)){S.last={M,U:U0,partial:true,est,n:nS,ch};show();return}
+  }
+  const brush=S.mKind!=='font'||FONTS[$('mFont').value].brush;
+  // 骨格の一致（回転も探す）
+  const dMs=S.mc.dMs,rs=Math.max(4,Math.min(9,.7*M.wd));
+  const dUs0=dt(U0.sk),bm=bestMatch(U0,M,dUs0,dMs,rs),best=bm.best;
+  // 見つけた位置・大きさに合わせてあなたの字を置き直す（回転はしない＝傾きは指摘で伝える）
+  const k2=U0.k*bm.flat.sc,U=prep(uSide,{k:k2,cx:U0.cx-bm.flat.tx/k2,cy:U0.cy-bm.flat.ty/k2});
+  const F5=skMatch(U0,M,dUs0,dMs,5,best.a,best.tx,best.ty,best.sc).F,Fc=(best.F+F5)/2; // ゆるい許容と厳しい許容の平均
+  const F=best.F,tilt=Math.abs(best.a)>=3&&best.F-bm.flat.F>.012?Math.round(best.a*2)/2:0;
+  // 内訳
+  let hs=0;for(let i=0;i<8;i++)hs+=Math.min(U.H[i],M.H[i]);
+  const lenR=U.L/M.L,wr=U.wd/M.wd,q=U.ar/M.ar,dgx=U.gx-M.gx,dgy=U.gy-M.gy,fr=U.fs/M.fs,dpos=Math.hypot(U.fx-M.fx,U.fy-M.fy);
+  const SI=hand?strokeInfo(U):[],cvAvg=SI.length?SI.filter(s=>s.len>30).reduce((a,s,_,A)=>a+s.cv/A.length,0):1;
+  const hooks=SI.filter(s=>s.hook),arOk=M.el>=.3; // 一のような細長い字は、縦横比が太さで決まってしまうので見ない
+  const shape=clamp01((Fc-.4)/.55)**1.4;
+  const strk=(.6*clamp01((hs-.55)/.4)+.4*Math.exp(-Math.abs(Math.log(lenR))/.35))*Math.max(.5,1-.35*hooks.length);
+  const bal=1-clamp01(.45*clamp01(Math.max(0,Math.abs(best.a)-1.5)/9)+.35*(arOk?clamp01(Math.abs(Math.log(q))/.45):0)+.3*clamp01(Math.hypot(dgx,dgy)/.12));
+  const qual=hand?1-clamp01(clamp01((Math.abs(Math.log(wr))-Math.log(1.6))/Math.log(2))+(cvAvg<.12?.2:0)):1-clamp01(Math.abs(Math.log(wr))/Math.log(1.9));
+  const lay=1-clamp01(.6*clamp01(Math.abs(Math.log(fr))/Math.log(1.7))+.4*clamp01(dpos/.15));
+  const g=.45+.55*clamp01((Fc-.55)/.35); // 形が違えば、ほかの項目も意味が薄い
+  const parts=[{n:'字形（骨格）',max:40,v:40*shape},{n:'画の長短・方向',max:20,v:20*strk*g},{n:'中心・傾き・重心',max:15,v:15*bal*g}];
+  if(brush)parts.push({n:'線質',max:15,v:15*qual*g});
+  if(framed)parts.push({n:'字配り',max:10,v:10*lay*g});
+  const tot=parts.reduce((a,p)=>a+p.max,0);for(const p of parts){p.max=p.max*100/tot;p.v=p.v*100/tot}
+  let score=Math.round(parts.reduce((a,p)=>a+p.v,0));
+  const tiny=framed&&fr<.3;if(tiny)score=Math.min(score,35);
+  score=Math.max(0,Math.min(100,score));
+  // 差分（指摘・重ね図用）
+  const dM=S.mc.dM,dU=dt(U.n),rM=6+Math.max(0,(M.wd-U.wd)/2),rE=6+Math.max(0,(U.wd-M.wd)/2);
   const miss=new Uint8Array(N*N),ext=new Uint8Array(N*N);
-  for(let i=0;i<N*N;i++){miss[i]=M.n[i]&&dU[i]>r?1:0;ext[i]=U.n[i]&&dM[i]>r?1:0}
-  const min=N*N*.0022;
-  const comps=(mask,dist)=>{const L=label(mask,N,N),sum=new Float64Array(L.comps.length+1);for(let i=0;i<N*N;i++)if(L.lab[i])sum[L.lab[i]]+=dist[i];return L.comps.filter(c=>c.a>=min).map(c=>({...c,md:sum[c.id]/c.a})).sort((a,b)=>b.a-a.a)};
+  for(let i=0;i<N*N;i++){miss[i]=M.n[i]&&dU[i]>rM?1:0;ext[i]=U.n[i]&&dM[i]>rE?1:0}
+  const minA=N*N*.0022;
+  const comps=(mask,dist)=>{const L=label(mask,N,N),sum=new Float64Array(L.comps.length+1);for(let i=0;i<N*N;i++)if(L.lab[i])sum[L.lab[i]]+=dist[i];return L.comps.filter(c=>c.a>=minA).map(c=>({...c,md:sum[c.id]/c.a})).sort((a,b)=>b.a-a.a)};
   const mc=comps(miss,dU),ec=comps(ext,dM);
-
-  const G=[],Lc=[];
-  if(Math.abs(best.a)>=3&&best.f-F0>.015){
-    G.push(best.a>0?{t:'全体が左に傾き、右上がりが強すぎます',s:`約${Math.abs(best.a)}°。横画の角度を少しゆるめ、縦画はまっすぐ立てましょう`,v:Math.abs(best.a)/4}
-                    :{t:'全体が右に傾いています（右下がり気味）',s:`約${Math.abs(best.a)}°。横画はわずかに右上がりに、縦画は垂直に`,v:Math.abs(best.a)/4});
-  }
-  const q=U.ar/M.ar;
-  if(q>1.1)G.push({t:'お手本より横長です',s:`横幅が約${pct(q-1)}%広め。左右の払いや横画を少し詰めましょう`,v:(q-1)*4});
-  else if(q<.91)G.push({t:'お手本より縦長です',s:`横幅が約${pct(1-q)}%狭め。横画をのびやかに、懐を広くとりましょう`,v:(1/q-1)*4});
-  const wr=U.wd/M.wd;
-  if(wr>1.15)G.push({t:'線が全体に太めです',s:`約${pct(wr-1)}%太い。穂先を立て、送筆では筆圧を少し抜きましょう`,v:(wr-1)*3});
-  else if(wr<.87)G.push({t:'線が全体に細めです',s:`約${pct(1-wr)}%細い。もう少し筆を沈め、穂の腹まで使いましょう`,v:(1/wr-1)*3});
-  const dgx=U.gx-M.gx,dgy=U.gy-M.gy;
-  if(Math.abs(dgx)>.03)G.push({t:`墨の重心が${dgx>0?'右':'左'}に寄っています`,s:`${dgx>0?'左':'右'}側の画をしっかり書き、左右のつり合いを`,v:Math.abs(dgx)*14});
-  if(Math.abs(dgy)>.03)G.push({t:`墨の重心が${dgy>0?'下':'上'}に寄っています`,s:dgy>0?'上の部分をもう少し大きく、堂々と':'下の部分に重みを持たせ、安定させましょう',v:Math.abs(dgy)*14});
+  const I=[]; // {kind,cls,t,s,v,c?,e?,names?}
+  if(tilt)I.push(tilt>0?{kind:'tilt',cls:2,t:'字全体が左に傾いています',s:`約${Math.abs(tilt)}°。縦画をまっすぐ立て、横画の右上がりを少しおさえましょう`,v:Math.abs(tilt)/4}
+                    :{kind:'tilt',cls:2,t:'字全体が右に傾いています',s:`約${Math.abs(tilt)}°。横画はわずかに右上がりに、縦画は垂直に`,v:Math.abs(tilt)/4});
+  if(!arOk);else if(q>1.1)I.push(q>1.4?{kind:'ar',cls:3,t:'字形が大きく違います（横に広すぎます）',s:'お手本をよく見て、縦と横の長さを比べましょう',v:(q-1)*4}:{kind:'ar',cls:3,t:`字形が${deg(q-1)}平たく（横に広く）なっています`,s:'横画を少し短めに、縦画をのびやかに',v:(q-1)*4});
+  else if(q<.91)I.push(1/q>1.4?{kind:'ar',cls:3,t:'字形が大きく違います（縦に長すぎます）',s:'お手本をよく見て、縦と横の長さを比べましょう',v:(1/q-1)*4}:{kind:'ar',cls:3,t:`字形が${deg(1/q-1)}細長くなっています`,s:'懐を広く、横画をのびやかに',v:(1/q-1)*4});
+  if(Math.abs(dgx)>.05)I.push({kind:'gx',cls:2,t:`字の重心が${dgx>0?'右':'左'}に寄っています`,s:`${dgx>0?'左':'右'}側の画をしっかり書いて、左右の均衡を取りましょう`,v:Math.abs(dgx)*14});
+  if(Math.abs(dgy)>.05)I.push(dgy>0?{kind:'gy',cls:2,t:'字の重心が下がっています',s:'上の部分を少し大きく、ゆったりと',v:Math.abs(dgy)*14}:{kind:'gy',cls:2,t:'字の重心が上がり、不安定に見えます',s:'下の部分を広げ、どっしりと支えましょう',v:Math.abs(dgy)*14});
+  if(SYM.has(ch)&&U.vline!=null&&M.vline!=null){const d=(U.vline-M.vline)/(N*.84);if(Math.abs(d)>.04)I.push({kind:'cl',cls:2,t:`中心線が${d>0?'右':'左'}にずれています`,s:'縦画を中心線の上にまっすぐ立てましょう',v:Math.abs(d)*14})}
   if(framed){
-    const fr=U.fs/M.fs;
-    if(fr>1.12)G.push({t:'紙面に対して字が大きすぎます',s:`お手本より約${pct(fr-1)}%大きい。余白も字の一部です`,v:(fr-1)*3});
-    else if(fr<.88)G.push({t:'紙面に対して字が小さいです',s:`お手本より約${pct(1-fr)}%小さい。紙いっぱいを使うつもりで`,v:(1/fr-1)*3});
-    const ex=U.fx-M.fx,ey=U.fy-M.fy;
-    if(Math.hypot(ex,ey)>.05)G.push({t:`字が紙面の${dir(ex,ey)}に寄っています`,s:'書き始めの位置（第一画）を確かめましょう',v:Math.hypot(ex,ey)*8});
+    if(fr>1.12)I.push({kind:'fs',cls:4,t:'字が紙いっぱいで、余白が足りません',s:`お手本の約${fr.toFixed(1)}倍の大きさです。余白も字の一部です`,v:(fr-1)*3});
+    else if(fr<.88)I.push({kind:'fs',cls:4,t:'字が小さく、紙の中で寂しく見えます',s:`お手本の約${fr.toFixed(1)}倍の大きさです。紙いっぱいを使うつもりで、のびやかに`,v:(1/fr-1)*3});
+    if(dpos>.05)I.push({kind:'pos',cls:4,t:`字配りが${dirW(U.fx-M.fx,U.fy-M.fy)}に寄っています`,s:'第一画の書き出しの位置を確かめましょう',v:dpos*8});
   }
-  const used=new Set();
+  for(const h of hooks)I.push({kind:'hook',cls:3,t:`${h.name}の終筆が曲がっています`,s:'横画の終わりは、右下へ軽く押さえて止めます（止め）。曲げずに止めましょう',v:1.5});
+  const notes=[];
+  if(hand){
+    if(brush&&(wr<.8||wr>1.25)){const cur=+$('bSize').value,rec=Math.max(12,Math.min(72,Math.round(cur/wr)));if(Math.abs(rec-cur)>=4)notes.push({kind:'wd',cls:5,t:`筆の太さを${cur}から約${rec}にすると、お手本の太さに近づきます`,s:'線の太さは筆の太さの設定で変わるので、点数にはほとんど入れていません',v:0})}
+    if(brush&&cvAvg<.12)I.push({kind:'mono',cls:5,t:'線が一本調子です',s:'入りと止めでしっかり筆を押さえ、送筆は少し軽く（抑揚）',v:.5});
+  }else if(brush){
+    if(wr>1.15)I.push({kind:'wd',cls:5,t:'墨が多く、線が重たく見えます',s:'穂先を立て、送筆では筆を少し浮かせましょう',v:(wr-1)*3});
+    else if(wr<.87)I.push({kind:'wd',cls:5,t:'線がやせて見えます',s:'もう少し筆を沈め、穂の腹まで使いましょう',v:(1/wr-1)*3});
+  }
+  const used=new Set(),near=c=>SI.length?nearStroke(SI,c,N*.1):null,sliver=c=>{const w=c.x1-c.x0+1,h=c.y1-c.y0+1;return Math.max(w,h)/Math.min(w,h)>2.6};
   for(const m of mc){
     let pe=null,pd=1e9;
     for(const e of ec){if(used.has(e))continue;const d=Math.hypot(e.cx-m.cx,e.cy-m.cy),ra=e.a/m.a;if(d<N*.2&&ra>.33&&ra<3&&d<pd){pe=e;pd=d}}
-    if(pe&&m.md>r*1.8){used.add(pe);Lc.push({t:`${loc(m.cx,m.cy)}の線の位置がずれています`,s:`もう少し${dir(m.cx-pe.cx,m.cy-pe.cy)}へ（字の大きさの約${pct(pd/(N*.84))}%）`,a:m.a+pe.a,x:m.cx,y:m.cy,c:m,e:pe});continue}
-    Lc.push(m.md<r*2.2?{t:`${loc(m.cx,m.cy)}の線が細い・短い`,s:'筆をしっかり送り、お手本の長さと太さまで届かせましょう',a:m.a,x:m.cx,y:m.cy,c:m}
-                     :{t:`${loc(m.cx,m.cy)}の線が足りません`,s:'お手本にある線が、この位置に見当たりません',a:m.a,x:m.cx,y:m.cy,c:m});
+    const ns=near(m),nm=ns?ns.s.name:`${loc(m.cx,m.cy)}の画`,sz=pd/(N*.84);
+    if(pe&&m.md>rM*1.8){used.add(pe);const nn=near(pe),nm2=nn?nn.s.name:`${loc(pe.cx,pe.cy)}の画`,dx=m.cx-pe.cx,dy=m.cy-pe.cy;
+      const w=Math.abs(dy)>=Math.abs(dx)?(dy>0?'高めです':'低めです'):(dx>0?'左に寄っています':'右に寄っています');
+      I.push({kind:'shift',cls:1,t:`${nm2}の位置が${w}`,s:`${sz<.1?'少し':'もう少しはっきり'}${dirW(dx,dy)}へ。お手本の位置を確かめましょう`,v:(m.a+pe.a)/minA,c:m,e:pe,who:nn&&nn.s.k});continue}
+    if(m.md<rM*2.2){const len=ns?ns.end:!sliver(m);
+      if(len)I.push({kind:'short',cls:3,t:`${nm}が短めです`,s:'お手本の長さまでしっかり送りましょう',v:m.a/minA,c:m,who:ns&&ns.s.k,nm});
+      else (hand?notes:I).push({kind:'thin',cls:5,t:`${nm}が細めです`,s:'筆を沈めて送りましょう',v:m.a/minA,c:m,who:ns&&ns.s.k,nm});
+    }else I.push({kind:'miss',cls:1,t:`${loc(m.cx,m.cy)}の画が見当たりません`,s:est?`お手本はおよそ${est}画です。画数と筆順をお手本で確かめましょう`:'画数と筆順をお手本で確かめましょう',v:m.a/minA*1.5,c:m});
   }
-  for(const e of ec){if(used.has(e))continue;
-    Lc.push(e.md<r*2.2?{t:`${loc(e.cx,e.cy)}の線が太い・長い`,s:'筆圧をゆるめるか、止めを早めにしましょう',a:e.a,x:e.cx,y:e.cy,c:e,ext:1}
-                     :{t:`${loc(e.cx,e.cy)}に余分な墨があります`,s:'お手本にない位置に墨が乗っています',a:e.a,x:e.cx,y:e.cy,c:e,ext:1})}
-  G.sort((a,b)=>b.v-a.v);Lc.sort((a,b)=>b.a-a.a);
-  const loc6=Lc.slice(0,6);loc6.forEach((l,i)=>l.no=i+1);
-  S.last={M,U,miss,ext,G,L:loc6,score:Math.round(100*F0**1.3),tilt:best.a};show();
+  for(const e of ec){if(used.has(e))continue;const ns=near(e),nm=ns?ns.s.name:`${loc(e.cx,e.cy)}の画`;
+    if(e.md<rE*2.2){const len=ns?ns.end:!sliver(e);
+      if(len)I.push({kind:'long',cls:3,t:`${nm}が長すぎます`,s:'お手本の長さで止めましょう',v:e.a/minA,c:e,ext:1,who:ns&&ns.s.k,nm});
+      else (hand?notes:I).push({kind:'thick',cls:5,t:`${nm}が太めです`,s:'送筆では筆を少し浮かせましょう',v:e.a/minA,c:e,ext:1,who:ns&&ns.s.k,nm});
+    }else if(e.a<U.A*.01)notes.push({kind:'dirt',cls:6,t:`${loc(e.cx,e.cy)}に小さな墨のよごれがあります`,s:'にじみや、余計な点かもしれません',v:0});
+    else I.push({kind:'extra',cls:1,t:`${loc(e.cx,e.cy)}に、お手本にない墨があります`,s:'余計な点、またはにじみです',v:e.a/minA,c:e,ext:1});
+  }
+  // 同じ種類の指摘はまとめる
+  const merged=[],byKind={};
+  for(const it of I){if(['short','long','thin','thick'].includes(it.kind)&&it.nm){(byKind[it.kind]=byKind[it.kind]||[]).push(it)}else merged.push(it)}
+  for(const[k,arr]of Object.entries(byKind)){
+    if(arr.length===1){merged.push(arr[0]);continue}
+    const nums=[...new Set(arr.map(a=>a.who?`${a.who}画目`:a.nm.replace(/（.*）/,'')))],tail={short:'が短めです',long:'が長すぎます',thin:'が細めです',thick:'が太めです'}[k],word={short:'短めの画',long:'長すぎる画',thin:'細めの画',thick:'太めの画'}[k];
+    merged.push({...arr[0],t:nums.length<=3?`${nums.join('・')}${tail}（${arr.length}か所）`:`${word}が${arr.length}か所あります`,v:arr.reduce((a,b)=>a+b.v,0),group:arr.map(a=>a.c)});
+  }
+  merged.sort((a,b)=>a.cls-b.cls||b.v-a.v);
+  const tasks=merged.slice(0,3),others=[...merged.slice(3),...notes];
+  let no=0;for(const t of tasks)if(t.c)t.no=++no;
+  // よいところ
+  const goods=[];
+  if(SI.length){let gb=null;for(const s of SI){if(s.len<60||s.np.length<4)continue;let ok=0;for(const p of s.np){const X=Math.round(p.x),Y=Math.round(p.y);if(X>=0&&Y>=0&&X<N&&Y<N&&dM[Y*N+X]<=3)ok++}const r=ok/s.np.length;if(r>=.92&&(!gb||s.len>gb.len))gb=s}
+    if(gb)goods.push(`${gb.name}はお手本どおりです`)}
+  if(Fc>=.9)goods.push('骨組みがお手本どおりに取れています');
+  if(!tilt&&Math.abs(best.a)<1.5&&Fc>=.75)goods.push('字がまっすぐ立っています');
+  if(Math.hypot(dgx,dgy)<.03&&Fc>=.75)goods.push('字の重心（つり合い）がお手本どおりです');
+  if(arOk&&Math.abs(q-1)<.05&&Fc>=.75)goods.push('縦と横の比率がお手本どおりです');
+  if(framed&&Math.abs(fr-1)<.06&&dpos<.04)goods.push('紙面に対して、ちょうどよい大きさと位置です');
+  const prev=prevOf(ch);
+  S.last={M,U,miss,ext,tasks,others,goods:goods.slice(0,2),parts,score,tilt,F:Fc,ch,tiny,prev,framed,hand,
+    mInk:S.mKind==='font'?S.mInk:(S.mc.ink=S.mc.ink||maskCanvas(mSide)),uInk:S.uKind==='pad'?uCv:maskCanvas(uSide),dbg:{F,F5,Fc,rs,P:best.P,R:best.R,hs,lenR,wr,q,fr,g,a:best.a,tx:bm.flat.tx,ty:bm.flat.ty,sc:bm.flat.sc}};
+  buildHi(S.last);S.focus=-1;show();
+  if(!S.sample)record(S.last);
 }
-let timer=0;function schedule(){clearTimeout(timer);timer=setTimeout(analyze,280)}
-$('again').onclick=analyze;
+let timer=0;
+function busy(b){$('res').setAttribute('aria-busy',b?'true':'false')}
+function schedule(ms=280){clearTimeout(timer);busy(true);timer=setTimeout(function run(){if(cur){timer=setTimeout(run,300);return}analyze()},ms)}
 
 /* ---------- 結果表示 ---------- */
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GRADE=s=>s>=92?'◎ 大変よくできました':s>=82?'○ よく書けています':s>=68?'△ もう一息':'がんばりましょう';
 function show(){
   const a=S.last;drawOverlay();
-  if(a.empty){$('sc').textContent='--';$('grade').textContent='';$('summary').textContent=!a.M?'お手本の字が見つかりません。':'まだあなたの字がありません。上の紙に書くか、写真を読み込んでください。';$('issues').innerHTML='';return}
-  $('sc').textContent=a.score;
-  $('grade').textContent=a.score>=90?'大変よい':a.score>=75?'よい':a.score>=60?'もう一息':'練習あるのみ';
-  const all=[...a.G,...a.L];
-  $('summary').textContent=all.length?`直したいところが${all.length}つあります。まず「${all[0].t}」から。`:'お手本とよく一致しています。この調子で、筆の勢いも意識しましょう。';
-  $('issues').innerHTML=all.map(i=>`<li><div class="no${i.no?'':' g'}">${i.no||'全'}</div><div><b>${esc(i.t)}</b><span>${esc(i.s)}</span></div></li>`).join('');
+  const set=(id,v)=>{$(id).textContent=v};
+  $('sc').classList.remove('best');
+  const hideAll=()=>{$('bd').hidden=$('scNote').hidden=$('goodBox').hidden=$('taskBox').hidden=$('more').hidden=true;$('issues').innerHTML=$('others').innerHTML=$('goods').innerHTML='';set('cmp','');$('saveImg').disabled=true};
+  if(a.empty||a.partial){
+    hideAll();set('sc','');set('grade','');
+    set('scEmpty',a.partial?'書きかけ':'まだ採点していません');
+    $('summary').textContent=a.partial?`まだ書きかけのようです（いま${a.n}画${a.est?`／お手本はおよそ${a.est}画`:''}）。最後まで書くと添削します。`
+      :a.why==='dark'?'写真の大部分が墨と判定されたため、添削できません。「墨の判定」を左へ動かしてください。'
+      :!a.M?'お手本の字が見つかりません。':'まだあなたの字がありません。上の紙に書くか、写真を読み込んでください。';
+    mini(a.partial?{s:'',g:'書きかけ',t:'最後まで書くと添削します'}:null);
+    oCv.setAttribute('aria-label','重ね合わせ図（まだ比べる字がありません）');
+    return;
+  }
+  set('sc',a.score);set('grade',GRADE(a.score));set('scEmpty','');
+  if(S.sample){const t=document.createElement('span');t.className='sample-tag';t.textContent='見本の添削例';$('grade').append(' ',t)}
+  $('bd').hidden=false;$('scNote').hidden=false;
+  $('bd').innerHTML=a.parts.map(p=>`<div class="bdr"><span>${p.n}</span><div class="bar" role="img" aria-label="${p.n} ${Math.round(p.v)}／${Math.round(p.max)}点"><i style="width:${Math.round(100*p.v/p.max)}%"></i></div><span>${Math.round(p.v)}/${Math.round(p.max)}</span></div>`).join('');
+  const t1=a.tasks[0];
+  let sum=S.sample?'これは見本です。あなたの字を書くと、ここに添削が出ます。':
+    a.tiny?'字が小さすぎて、形をよく比べられません。紙いっぱいに書いてみましょう。':
+    a.score>=92?'骨組みがよく取れています。次は線の表情（抑揚）を意識してみましょう。':
+    a.score>=82?(t1?`全体の形はよく取れています。今日は「${t1.t}」を直してみましょう。`:'骨組みがお手本どおりに取れています。次は線の抑揚（入り・送り・止め）を意識してみましょう。'):
+    a.score>=68?(t1?`お手本をよく見て、まず「${t1.t}」だけに気をつけて、もう一枚書いてみましょう。`:'お手本をよく見て、もう一枚書いてみましょう。'):
+    'まずお手本を指でなぞって、筆順と画の長さを確かめてから書きましょう。';
+  $('summary').innerHTML=`<span class="sr">${a.score}点、${GRADE(a.score)}。</span>`+rich(sum);
+  $('goodBox').hidden=!a.goods.length;$('goods').innerHTML=a.goods.map(g=>`<li>${rich(g)}</li>`).join('');
+  $('taskBox').hidden=!a.tasks.length;
+  $('issues').innerHTML=a.tasks.map((it,i)=>`<li data-i="${i}" tabindex="0"><div class="no${it.no?'':' g'}" aria-hidden="true">${it.no||'全体'}</div><div><b>${rich(it.t)}</b><span>${rich(it.s)}</span></div></li>`).join('');
+  $('more').hidden=!a.others.length;$('moreS').textContent=`ほかに気づいたこと（${a.others.length}か所）`;
+  $('others').innerHTML=a.others.map(it=>`<li><div class="no g" aria-hidden="true">・</div><div><b>${rich(it.t)}</b><span>${rich(it.s)}</span></div></li>`).join('');
+  // 前回比
+  if(!S.sample&&a.prev){const p=a.prev,d=a.score-p.s;let line=`前回 ${p.s}点 → 今回 ${a.score}点（${d>=0?'+':''}${d}）`;if(p.best!=null)line+=`／この字の自己ベスト ${Math.max(p.best,a.score)}点`;
+    if(Array.isArray(p.b)&&p.b.length===a.parts.length&&d){let bi=-1,bd=0;a.parts.forEach((q,i)=>{const dd=Math.round(q.v)-(+p.b[i]||0);if(d<0?dd<bd:dd>bd){bd=dd;bi=i}});if(bi>=0&&Math.abs(bd)>=2)line+=`。前回より「${a.parts[bi].n}」が${bd>0?'よくなりました':'下がりました'}（${bd>0?'+':''}${bd}）`}
+    set('cmp',line);if(p.best!=null&&a.score>p.best){$('sc').classList.add('best');$('cmp').textContent+='　自己ベスト更新！'}}
+  else set('cmp',S.sample?'':'この字の最初の記録です。');
+  $('saveImg').disabled=!!S.sample;
+  mini(S.sample?null:{s:a.score+'点',g:GRADE(a.score),t:t1?'課題：'+t1.t:'この調子で、もう一枚'});
+  const nm=a.tasks.filter(t=>t.kind==='miss'||t.kind==='short').length,ne=a.tasks.filter(t=>t.ext).length;
+  oCv.setAttribute('aria-label',`重ね合わせ図。${a.score}点。今日の課題${a.tasks.length}件（足りない画${nm}か所、はみ出し${ne}か所）`);
+  for(const li of $('issues').children){const f=()=>{S.focus=S.focus===+li.dataset.i?-1:+li.dataset.i;for(const x of $('issues').children)x.classList.toggle('on',+x.dataset.i===S.focus);drawOverlay()};li.onclick=f;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}}
 }
+function mini(o){
+  const m=$('mini');if(!o){m.hidden=true;document.body.classList.remove('hasmini');return}
+  $('miniS').textContent=o.s;$('miniG').textContent=o.g;$('miniT').textContent=o.t;m.hidden=false;document.body.classList.toggle('hasmini',MOBILE.matches);
+}
+MOBILE.addEventListener&&MOBILE.addEventListener('change',()=>{document.body.classList.toggle('hasmini',MOBILE.matches&&!$('mini').hidden);bDot()});
+function buildHi(a){
+  const s=OH/N,draw=(src,P)=>{const c=mk(OH),x=ctx2(c);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.setTransform(P.k*s,0,0,P.k*s,(N/2-P.cx*P.k)*s,(N/2-P.cy*P.k)*s);x.drawImage(src,0,0);const d=x.getImageData(0,0,OH,OH).data,o=new Uint8Array(OH*OH);for(let i=0;i<OH*OH;i++)o[i]=d[i*4+3];return o};
+  a.hM=S.mc.hM=S.mc.hM||draw(a.mInk,a.M);a.hU=draw(a.uInk,a.U);
+}
+const RGB=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const C={ink:RGB(SUMI),red:RGB('#e0401f'),pink:RGB('#f0b3a3'),blue:RGB('#2457a6'),gray:RGB('#6d6a62'),light:RGB('#d6d0c4')};
+const tmpO=mk(OH);
 function drawOverlay(){
-  const a=S.last;paper(ox,OW);if(!a||!a.M&&!a.U)return;
-  const t=mk(N),c=t.getContext('2d'),im=c.createImageData(N,N),d=im.data,v=S.view;
-  const set=(i,h,al)=>{d[i*4]=parseInt(h.slice(1,3),16);d[i*4+1]=parseInt(h.slice(3,5),16);d[i*4+2]=parseInt(h.slice(5,7),16);d[i*4+3]=al};
-  const M=a.M&&a.M.n,U=a.U&&a.U.n;
-  for(let i=0;i<N*N;i++){
-    const m=M&&M[i],u=U&&U[i];
-    if(v==='model'){if(m)set(i,SUMI,255);continue}
-    if(v==='user'){if(u)set(i,SUMI,255);continue}
-    if(a.empty){if(m)set(i,'#c9c3b8',255);continue}
-    if(v==='diff'){if(a.miss[i])set(i,'#e0401f',255);else if(a.ext[i])set(i,'#2457a6',255);else if(m||u)set(i,'#ddd7cc',255);continue}
-    if(m&&u)set(i,SUMI,255);else if(u)set(i,a.ext[i]?'#2457a6':'#6d6a62',a.ext[i]?235:200);else if(m)set(i,a.miss[i]?'#e0401f':'#f0b3a3',a.miss[i]?215:200);
-  }
-  c.putImageData(im,0,0);ox.imageSmoothingEnabled=true;ox.drawImage(t,0,0,OW,OW);
-  if(a.empty||v==='model'||v==='user')return;
-  const k=OW/N;ox.lineWidth=4;ox.strokeStyle='#d4361a';ox.fillStyle='#d4361a';
-  for(const l of a.L){
-    const cc=l.c,rad=Math.max(16,Math.max(cc.x1-cc.x0,cc.y1-cc.y0)*k/2+12);
-    if(l.e){const sx=l.e.cx*k,sy=l.e.cy*k,ex=l.x*k,ey=l.y*k,an=Math.atan2(ey-sy,ex-sx);
-      ox.beginPath();ox.moveTo(sx,sy);ox.lineTo(ex,ey);ox.stroke();
-      ox.beginPath();ox.moveTo(ex,ey);ox.lineTo(ex-18*Math.cos(an-.45),ey-18*Math.sin(an-.45));ox.lineTo(ex-18*Math.cos(an+.45),ey-18*Math.sin(an+.45));ox.closePath();ox.fill()}
-    else{ox.beginPath();ox.ellipse(l.x*k,l.y*k,rad,rad*.85,-.2,0,7);ox.stroke()}
-    const bx=Math.min(OW-24,Math.max(24,l.x*k+rad*.75)),by=Math.min(OW-24,Math.max(24,l.y*k-rad*.75));
-    ox.beginPath();ox.arc(bx,by,20,0,7);ox.fill();ox.fillStyle='#fff';ox.font='700 24px "Zen Kaku Gothic New",sans-serif';ox.textAlign='center';ox.textBaseline='middle';ox.fillText(l.no,bx,by+1);ox.fillStyle='#d4361a';
-  }
+  const a=S.last;paper(ox,OH);if(!a||a.empty||a.partial||!a.hM){if(a&&a.M){ /* お手本だけ薄く */ox.globalAlpha=.25;ox.globalCompositeOperation='multiply';const src=modelSrc();if(src)fit(ox,src,OH);ox.globalAlpha=1;ox.globalCompositeOperation='source-over'}return}
+  const tx=ctx2(tmpO),im=tx.createImageData(OH,OH),d=im.data,v=S.view,f=N/OH,hM=a.hM,hU=a.hU;
+  const bl=(m,X,Y)=>{const x0=Math.max(0,Math.min(N-2,Math.floor(X))),y0=Math.max(0,Math.min(N-2,Math.floor(Y))),fx=Math.max(0,Math.min(1,X-x0)),fy=Math.max(0,Math.min(1,Y-y0)),j=y0*N+x0;return(m[j]*(1-fx)+m[j+1]*fx)*(1-fy)+(m[j+N]*(1-fx)+m[j+N+1]*fx)*fy>=.5};
+  for(let y=0;y<OH;y++){const Y=(y+.5)*f-.5;for(let x=0;x<OH;x++){const i=y*OH+x,am=hM[i],au=hU[i];if(!am&&!au)continue;const X=(x+.5)*f-.5;let c,al;
+    if(v==='model'){if(!am)continue;c=C.ink;al=am}
+    else if(v==='user'){if(!au)continue;c=C.ink;al=au}
+    else if(v==='diff'){if(am>=au){c=bl(a.miss,X,Y)?C.red:C.light;al=am}else{c=bl(a.ext,X,Y)?C.blue:C.light;al=au}}
+    else{if(am>110&&au>110){c=C.ink;al=Math.max(am,au)}else if(au>=am){const e=bl(a.ext,X,Y);c=e?C.blue:C.gray;al=Math.min(e?235:200,au)}else{const m=bl(a.miss,X,Y);c=m?C.red:C.pink;al=Math.min(m?220:200,am)}}
+    const o=i*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=al}}
+  tx.putImageData(im,0,0);ox.drawImage(tmpO,0,0);
+  if(v==='model'||v==='user')return;
+  const k=OH/N;
+  // 重心と中心線
+  ox.save();ox.lineWidth=2;ox.setLineDash([10,8]);
+  if(a.M.vline!=null){ox.strokeStyle='rgba(212,54,26,.75)';ox.beginPath();ox.moveTo(a.M.vline*k,OH*.06);ox.lineTo(a.M.vline*k,OH*.94);ox.stroke()}
+  if(a.U.vline!=null){ox.strokeStyle='rgba(36,87,166,.75)';ox.beginPath();ox.moveTo(a.U.vline*k,OH*.06);ox.lineTo(a.U.vline*k,OH*.94);ox.stroke()}
+  ox.setLineDash([]);ox.strokeStyle='#14130f';ox.lineWidth=3;const c0=OH/2;ox.beginPath();ox.moveTo(c0-14,c0);ox.lineTo(c0+14,c0);ox.moveTo(c0,c0-14);ox.lineTo(c0,c0+14);ox.stroke();ox.restore();
+  // 指摘の円（今日の課題だけ、3つまで）
+  ox.lineWidth=4;let left=3;
+  a.tasks.forEach((l,ti)=>{if(!l.no||left<=0)return;
+    ox.globalAlpha=S.focus<0||S.focus===ti?1:.3;ox.strokeStyle=ox.fillStyle='#d4361a';
+    const cs=(l.group||[l.c]).slice(0,left);left-=cs.length;let bx=0,by=0;
+    for(const cc of cs){const rad=Math.min(OH*.22,Math.max(22,Math.max(cc.x1-cc.x0,cc.y1-cc.y0)*k/2+14));
+      if(l.e){const sx=l.e.cx*k,sy=l.e.cy*k,ex=l.c.cx*k,ey=l.c.cy*k,an=Math.atan2(ey-sy,ex-sx);ox.beginPath();ox.moveTo(sx,sy);ox.lineTo(ex,ey);ox.stroke();ox.beginPath();ox.moveTo(ex,ey);ox.lineTo(ex-20*Math.cos(an-.45),ey-20*Math.sin(an-.45));ox.lineTo(ex-20*Math.cos(an+.45),ey-20*Math.sin(an+.45));ox.closePath();ox.fill();bx=ex+rad*.5;by=ey-rad*.5}
+      else{ox.beginPath();ox.ellipse(cc.cx*k,cc.cy*k,rad,rad*.85,-.2,0,7);ox.stroke();bx=cc.cx*k+rad*.75;by=cc.cy*k-rad*.75}
+      bx=Math.min(OH-26,Math.max(26,bx));by=Math.min(OH-26,Math.max(26,by));
+      ox.beginPath();ox.arc(bx,by,22,0,7);ox.fill();ox.fillStyle='#fff';ox.font='700 26px "Zen Kaku Gothic New",sans-serif';ox.textAlign='center';ox.textBaseline='middle';ox.fillText(l.no,bx,by+1);ox.fillStyle='#d4361a'}
+  });
+  ox.globalAlpha=1;
 }
-for(const b of $('vMode').querySelectorAll('button'))b.onclick=()=>{S.view=b.dataset.v;for(const x of $('vMode').querySelectorAll('button'))x.classList.toggle('on',x===b);drawOverlay()};
+for(const b of $('vMode').querySelectorAll('button'))b.onclick=()=>{S.view=b.dataset.v;for(const x of $('vMode').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);drawOverlay()};
+
+/* 用語のひとこと説明 */
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.term'),tip=$('tip');
+  if(!t){tip.hidden=true;return}e.stopPropagation();const r=t.getBoundingClientRect();tip.textContent=`${t.dataset.term}：${TERMS[t.dataset.term]}`;tip.hidden=false;
+  const w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';tip.style.top=(r.bottom+6+tip.offsetHeight>innerHeight?r.top-tip.offsetHeight-6:r.bottom+6)+'px'});
+addEventListener('scroll',()=>{$('tip').hidden=true},{passive:true});
 
 /* ---------- 記録 ---------- */
-const KEY='shodo-hist-v1';
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
-function hist(){
-  const h=load();
-  $('hist').innerHTML=h.length?h.slice(0,12).map(x=>{const d=new Date(x.t);return`<div class="hr"><span class="c">${esc(x.c)}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,+x.s||0))}%"></i></div><span class="s">${esc(x.s)}点</span><span class="d">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span></div>`}).join('')
-    :'<p class="note">「この結果を記録」を押すと、ここに点数の移り変わりが並びます（このブラウザにだけ保存されます）。</p>';
+const HKEY='shodo-hist-v1';let histNote='';
+function loadHist(){
+  let raw=null;try{raw=localStorage.getItem(HKEY)}catch(e){return[]}
+  if(raw==null)return[];
+  let v;try{v=JSON.parse(raw)}catch(e){v=undefined}
+  if(!Array.isArray(v)){try{if(localStorage.getItem(HKEY+'-broken')==null)localStorage.setItem(HKEY+'-broken',raw)}catch(e){}
+    histNote='以前の記録が読めない形だったため、別の場所に退避しました。';return[]}
+  return v.filter(x=>x&&typeof x==='object'&&isFinite(x.s)&&x.s!==null&&x.s!=='').map(x=>({...x,c:typeof x.c==='string'&&x.c?x.c:'？',s:Math.max(0,Math.min(100,Math.round(+x.s))),t:isFinite(x.t)&&x.t!==null&&x.t!==''?+x.t:null}));
 }
-$('save').onclick=()=>{const a=S.last;if(!a||a.empty)return;const h=load();h.unshift({c:S.mKind==='font'?chOf():'写',s:a.score,t:Date.now()});try{localStorage.setItem(KEY,JSON.stringify(h.slice(0,200)))}catch(e){}hist();$('save').textContent='記録しました';setTimeout(()=>$('save').textContent='この結果を記録',1500)};
+function saveHist(h){
+  h=h.slice(0,200);
+  for(let tries=0;tries<3;tries++){try{localStorage.setItem(HKEY,JSON.stringify(h));return true}catch(e){h=h.map((x,i)=>i<(tries?0:40)?x:(({th,...r})=>r)(x))}}
+  return false;
+}
+function prevOf(ch){
+  const h=loadHist().filter(x=>x.c===ch&&x.sid!==S.sheet);if(!h.length)return null;
+  return{s:h[0].s,b:h[0].b,best:Math.max(...h.map(x=>x.s))};
+}
+function thumb(){
+  try{const c=mk(120),x=c.getContext('2d');x.fillStyle=PAPER;x.fillRect(0,0,120,120);
+    if(S.uKind==='pad')x.drawImage(uCv,0,0,120,120);
+    else{const s=cropped(S.uPhoto,S.uCrop);fit(x,maskCanvas(s),120)}
+    return c.toDataURL('image/jpeg',.7)}catch(e){return undefined}
+}
+function record(a){
+  if(a.empty||a.partial||a.score==null)return;
+  if($('norec').checked){$('recState').textContent='記録しない設定です（練習モード）。';return}
+  const h=loadHist(),i=h.findIndex(x=>x.sid===S.sheet);if(i>=0)h.splice(i,1);
+  h.unshift({c:a.ch,s:a.score,t:Date.now(),sid:S.sheet,k:S.uKind,f:S.mKind==='font'?$('mFont').value:'photo',b:a.parts.map(p=>Math.round(p.v)),i:a.tasks.map(t=>t.t),th:thumb()});
+  const ok=saveHist(h);
+  $('recState').textContent=ok?'この一枚を自動で記録しました。':'記録できませんでした（ブラウザの保存領域がいっぱいです）。';
+  if(ok)courseProgress(a);
+  safe(hist);safe(streak);
+}
+function dstr(t){const d=new Date(t);return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
+function streak(){
+  const days=new Set(loadHist().filter(x=>x.t).map(x=>dstr(x.t)));let n=0;const d=new Date();
+  if(!days.has(dstr(d)))d.setDate(d.getDate()-1);
+  while(days.has(dstr(d))){n++;d.setDate(d.getDate()-1)}
+  $('streak').hidden=!n;$('streak').textContent=`🔥 ${n}日連続`;$('streak').setAttribute('aria-label',`${n}日連続で練習しています`);
+}
+function hist(){
+  const all=loadHist(),f=$('hFilter'),cur=f.value,chars=[...new Set(all.map(x=>x.c))];
+  f.innerHTML='<option value="">すべて</option>'+chars.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join('');
+  const list=all.map((x,i)=>({...x,i})).filter(x=>!f.value||x.c===f.value);
+  const fmt=t=>{if(t==null)return'';const d=new Date(t);if(isNaN(d))return'';return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  const th=x=>typeof x.th==='string'&&x.th.startsWith('data:image/')?`<img class="th" src="${esc(x.th)}" alt="${esc(x.c)}の記録の字">`:`<span class="th" aria-hidden="true">${esc(x.c)}</span>`;
+  $('hist').innerHTML=(histNote?`<p class="note warn">${esc(histNote)}</p>`:'')+(list.length?list.slice(0,40).map(x=>`<div class="hr">${th(x)}<span class="c">${esc(x.c)}</span><div class="bar"><i style="width:${x.s}%"></i></div><span class="s">${x.s}点</span><span class="d">${fmt(x.t)}</span><button class="del" data-i="${x.i}" aria-label="${esc(x.c)} ${x.s}点の記録を消す">×</button></div>`).join('')
+    :'<p class="note">書き終えると、一枚ごとに自動でここに記録されます（このブラウザにだけ保存されます）。</p>');
+  for(const b of $('hist').querySelectorAll('.del'))b.onclick=()=>{const h=loadHist(),i=+b.dataset.i;if(!h[i])return;const [rm]=h.splice(i,1);saveHist(h);hist();streak();toast(`「${rm.c}」${rm.s}点の記録を消しました`,'元に戻す',()=>{const h2=loadHist();h2.splice(Math.min(i,h2.length),0,rm);saveHist(h2);hist();streak()})};
+  // 推移（古い→新しい、最大30件）
+  const pts=list.slice(0,30).reverse(),sp=$('spark');sp.hidden=pts.length<2;
+  if(pts.length>=2){const X=i=>4+i*192/(pts.length-1),Y=s=>40-s*.36;sp.innerHTML=`<line x1="0" x2="200" y1="${Y(PASS)}" y2="${Y(PASS)}" stroke="currentColor" stroke-opacity=".2" stroke-dasharray="3 3"/><polyline fill="none" stroke="#d4361a" stroke-width="2" points="${pts.map((p,i)=>X(i)+','+Y(p.s)).join(' ')}"/>`+`<circle cx="${X(pts.length-1)}" cy="${Y(pts[pts.length-1].s)}" r="3" fill="#d4361a"/>`;
+    sp.setAttribute('aria-label',`点数の推移（${f.value||'すべての字'}、${pts.length}件）：${pts.map(p=>p.s).join('、')}点`)}
+}
+$('hFilter').addEventListener('change',hist);
+
+/* ---------- 練習コース ---------- */
+function courseProgress(a){
+  const c=loadCourse(),[ch]=COURSE[c.step];
+  if(a.ch!==ch||a.score<PASS||S.sheetPassed||S.mKind!=='font')return;
+  S.sheetPassed=true;c.passed[ch]=(c.passed[ch]||0)+1;
+  if(c.passed[ch]>=3){const next=COURSE.findIndex((s,i)=>i>c.step&&(c.passed[s[0]]||0)<3);if(next>=0){c.step=next;toast(`合格です！ 次は「${COURSE[next][0]}」（${COURSE[next][1]}）`,'',null,4000)}else toast('コースをすべて合格しました。おめでとうございます！','',null,4000)}
+  else toast(`「${ch}」合格 ${c.passed[ch]}／3 回`,'',null,2500);
+  store.set(CKEY,c);renderCourse();
+}
+function renderCourse(){
+  const c=loadCourse(),[ch,name,tip]=COURSE[c.step],n=Math.min(3,c.passed[ch]||0);
+  $('cChar').textContent=ch;
+  $('cStep').innerHTML=`<b>ステップ ${c.step+1}／${COURSE.length}「${esc(name)}」— ${esc(ch)}</b>　合格 ${n}／3（${PASS}点以上）`;
+  $('cTip').innerHTML=rich(tip);
+  $('cDots').innerHTML=COURSE.map(([k,nm],i)=>`<li><button data-i="${i}" class="${(c.passed[k]||0)>=3?'done':''}" ${i===c.step?'aria-current="step"':''} aria-label="ステップ${i+1} ${k}（${nm}）${(c.passed[k]||0)>=3?' 合格':''}">${k}</button></li>`).join('');
+  if(!MOBILE.matches)$('cSteps').open=true;
+  for(const b of $('cDots').querySelectorAll('button'))b.onclick=()=>{const c2=loadCourse();c2.step=+b.dataset.i;store.set(CKEY,c2);renderCourse()};
+}
+$('cGo').onclick=()=>{
+  const c=loadCourse(),ch=COURSE[c.step][0];
+  if(S.mKind!=='font')$('mT1').click();if(S.uKind!=='pad')$('uT1').click();
+  $('mChar').value=ch;$('mFont').value='Yuji Syuku';
+  if(S.strokes.length||S.base)clearPad();renderFont();
+  $('pad').scrollIntoView({block:'center'});
+};
+
+/* ---------- もう一枚・画像で保存 ---------- */
+$('again').onclick=()=>{
+  if(S.uKind==='photo'){$('uFile').click();return}
+  clearPad();$('pad').scrollIntoView({block:'center'});
+};
+$('miniGo').onclick=e=>{e.preventDefault();$('res').scrollIntoView({block:'start'})};
+function wrap(x,t,X,Y,maxW,lh){let line='';for(const ch of t){if(x.measureText(line+ch).width>maxW){x.fillText(line,X,Y);Y+=lh;line=ch}else line+=ch}if(line){x.fillText(line,X,Y);Y+=lh}return Y}
+function exportPng(){
+  const a=S.last;if(!a||a.empty||a.partial||S.sample)return;
+  const Wd=1080,Ht=1350,c=mk(Wd,Ht),x=c.getContext('2d'),now=new Date(),F2=`"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif`;
+  x.fillStyle=PAPER;x.fillRect(0,0,Wd,Ht);x.fillStyle='#14130f';x.fillRect(0,0,Wd,130);
+  x.fillStyle='#f4efe6';x.font=`400 64px ${getComputedStyle(document.documentElement).getPropertyValue('--brush')}`;x.textBaseline='middle';x.fillText('書道添削',56,68);
+  x.font=`400 30px ${F2}`;x.textAlign='right';x.fillText(`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日　お手本「${a.ch}」`,Wd-56,68);x.textAlign='left';
+  const P=320,gap=24,y0=170,panels=[[mCv,'お手本'],[S.uKind==='pad'?null:uPh,'あなたの字'],[oCv,'重ね合わせ']];
+  panels.forEach(([src,lab],i)=>{const X=56+i*(P+gap);x.fillStyle='#fff';x.fillRect(X,y0,P,P);
+    if(src)x.drawImage(src,X,y0,P,P);else{x.drawImage(gCv,X,y0,P,P);x.drawImage(uCv,X,y0,P,P)}
+    x.strokeStyle='#d8d2c6';x.lineWidth=2;x.strokeRect(X,y0,P,P);x.fillStyle='#5b564d';x.font=`400 26px ${F2}`;x.textBaseline='top';x.fillText(lab,X,y0+P+12)});
+  let Y=y0+P+80;x.fillStyle='#d4361a';x.font=`700 110px ${F2}`;x.textBaseline='alphabetic';x.fillText(String(a.score),56,Y+70);const sw=x.measureText(String(a.score)).width;
+  x.font=`400 40px ${F2}`;x.fillText('点　'+GRADE(a.score),56+sw+12,Y+70);Y+=110;
+  x.font=`400 26px ${F2}`;x.fillStyle='#5b564d';
+  a.parts.forEach(p=>{x.fillText(p.n,56,Y+24);x.fillStyle='#e5e0d6';x.fillRect(300,Y+6,420,18);x.fillStyle='#d4361a';x.fillRect(300,Y+6,420*p.v/p.max,18);x.fillStyle='#5b564d';x.fillText(`${Math.round(p.v)}/${Math.round(p.max)}`,740,Y+24);Y+=38});
+  Y+=24;x.fillStyle='#14130f';x.font=`700 32px ${F2}`;x.fillText('今日の課題',56,Y+30);Y+=56;x.font=`400 28px ${F2}`;
+  if(!a.tasks.length)Y=wrap(x,'大きな課題はありません。この調子で、線の抑揚を意識しましょう。',56,Y+28,Wd-112,40);
+  a.tasks.forEach((t,i)=>{x.fillStyle='#d4361a';x.fillText(`${i+1}.`,56,Y+28);x.fillStyle='#14130f';Y=wrap(x,`${t.t}　${t.s}`,100,Y+28,Wd-156,40)+8});
+  x.fillStyle='#8a8478';x.font=`400 22px ${F2}`;x.fillText('点数は、お手本との形の一致度の目安です。',56,Ht-40);
+  c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),A=document.createElement('a');A.href=u;A.download=`shodo-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}.png`;document.body.appendChild(A);A.click();A.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},'image/png');
+}
+$('saveImg').onclick=exportPng;
 
 /* ---------- 起動 ---------- */
-async function start(){
-  drawGuide();paper(mx,W);redraw();hist();
-  await renderFont();
-  try{await document.fonts.load('400 100px "Yuji Boku"','永')}catch(e){}
-  if(!S.strokes.length){S.base=await glyphCanvas('永','Yuji Boku',{dx:22,dy:14,rot:-6,sx:1.1,sy:.95,fill:.7});
-    // 白地を抜いて墨だけにする
-    const x=S.base.getContext('2d'),im=x.getImageData(0,0,W,W),d=im.data;for(let i=0;i<d.length;i+=4){const g=d[i];d[i]=d[i+1]=d[i+2]=20;d[i+3]=255-g}x.putImageData(im,0,0);
-    S.sample=true;redraw()}
-  analyze();
+function safe(f){try{f()}catch(e){console.warn('shodo:',e)}}
+async function makeSample(){
+  // 見本：硬筆の字形を太らせ、少し傾けたもの（お手本と字形が違う）
+  const ok=await loadFont('Klee One','永');
+  if(S.strokes.length||S.uKind!=='pad')return;
+  const c=glyphCanvas('永','Klee One',{dx:18,dy:12,rot:-5,sx:1.06,sy:.96,fill:.7,sw:4});
+  S.base=inkFromWhite(c);S.sample=true;S.sampleFallback=!ok;redraw();
 }
+async function start(){
+  safe(applyPrefs);drawGuide();paper(mx,W);redraw();
+  await Promise.all([renderFont(),makeSample()]);
+  analyze();
+  safe(renderCourse);safe(hist);safe(streak);
+}
+document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{
+  if(S.fontWarn&&fontReady($('mFont').value,S.ch))renderFont();
+  if(S.sample&&S.sampleFallback&&fontReady('Klee One','永')){makeSample().then(()=>schedule(280))}
+});
+window.__shodo={analyze,S};
 start();
 }
 </script>
