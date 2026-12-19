@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>書道添削 デザインモック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Murecho:wght@400;500;700;800&family=Klee+One:wght@400;600&family=Yuji+Boku&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   1. TOKENS — 色・書体・余白・角丸・影
+   ライト既定 / prefers-color-scheme で自動 / data-theme で手動上書き
+   ========================================================= */
+:root{
+  color-scheme:light;
+  /* 面 */
+  --bg:#EFF0EE;          /* 机。冷たいニュートラルグレー（生成りにしない） */
+  --surface:#FFFFFF;     /* パネル */
+  --surface-2:#F6F7F5;   /* パネル内の沈んだ面・入力欄 */
+  --paper:#FFFFFF;       /* 半紙。ダークでも明るいまま */
+  --paper-edge:#D9DAD6;
+  /* 墨（文字） */
+  --ink:#1A1C20;
+  --ink-2:#555A62;
+  --ink-3:#8A8F96;
+  --line:#DCDDDA;
+  --line-strong:#B9BBB7;
+  /* 意味色：朱＝添削（先生の声）だけ、藍＝はみ出し、若竹＝良い所 */
+  --shu:#D9381E;
+  --shu-wash:#FBE9E4;
+  --ai:#2B50A3;
+  --ai-wash:#E7EDF9;
+  --take:#2B7A57;
+  --take-wash:#E3F2EA;
+  --warn:#A86A00;
+  /* 操作（墨のボタン） */
+  --act:#1A1C20; --on-act:#FFFFFF;
+  --focus:#2B50A3;
+  /* 影：紙だけが浮く */
+  --shadow-paper:0 1px 0 rgba(26,28,32,.04),0 10px 28px -16px rgba(26,28,32,.35);
+  --shadow-pop:0 24px 60px -20px rgba(26,28,32,.45);
+  /* 書体 */
+  --f-ui:"Murecho","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --f-kai:"Yuji Syuku",serif;     /* 楷書のお手本・作品 */
+  --f-gyo:"Yuji Boku",serif;      /* 行書のお手本 */
+  --f-hand:"Klee One",var(--f-ui);/* AI講評（先生の手書き調） */
+  /* 文字サイズ（1.2〜1.25比） */
+  --t-xs:12px; --t-s:14px; --t-m:16px; --t-l:18px; --t-xl:22px; --t-2xl:28px; --t-3xl:clamp(32px,4.4vw,40px); --t-score:clamp(56px,8vw,76px);
+  /* 余白 4pxグリッド */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+  /* 角丸：階層で変える */
+  --r-chip:999px; --r-ctl:12px; --r-panel:20px; --r-paper:4px;
+  --tap:44px;
+  --bar-h:64px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    color-scheme:dark;
+    --bg:#111215; --surface:#1A1C20; --surface-2:#22252A; --paper:#ECEBE7; --paper-edge:#3A3D43;
+    --ink:#ECEDEA; --ink-2:#AEB2B8; --ink-3:#7D828A; --line:#2E3137; --line-strong:#454950;
+    --shu:#FF7254; --shu-wash:#3A1F19; --ai:#8FB0FF; --ai-wash:#1C2640; --take:#6FCB9D; --take-wash:#16302A; --warn:#E3A93C;
+    --act:#ECEDEA; --on-act:#111215; --focus:#8FB0FF;
+    --shadow-paper:0 0 0 1px rgba(255,255,255,.04),0 12px 30px -14px rgba(0,0,0,.8);
+    --shadow-pop:0 24px 60px -16px rgba(0,0,0,.85);
+  }
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#111215; --surface:#1A1C20; --surface-2:#22252A; --paper:#ECEBE7; --paper-edge:#3A3D43;
+  --ink:#ECEDEA; --ink-2:#AEB2B8; --ink-3:#7D828A; --line:#2E3137; --line-strong:#454950;
+  --shu:#FF7254; --shu-wash:#3A1F19; --ai:#8FB0FF; --ai-wash:#1C2640; --take:#6FCB9D; --take-wash:#16302A; --warn:#E3A93C;
+  --act:#ECEDEA; --on-act:#111215; --focus:#8FB0FF;
+  --shadow-paper:0 0 0 1px rgba(255,255,255,.04),0 12px 30px -14px rgba(0,0,0,.8);
+  --shadow-pop:0 24px 60px -16px rgba(0,0,0,.85);
+}
+/* 紙の上の色は常にライト値（紙は明るいまま） */
+.paper{--p-ink:#1A1C20;--p-shu:#D9381E;--p-ai:#2B50A3;--p-guide:#C9CBC7;--p-mute:#B5B8B3}
+
+/* =========================================================
+   2. BASE
+   ========================================================= */
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 var(--t-m)/1.7 var(--f-ui);-webkit-font-smoothing:antialiased;overflow-x:clip;font-feature-settings:"palt" 0}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0}
+h1{font-size:var(--t-2xl);line-height:1.25;font-weight:800;letter-spacing:.01em}
+h2{font-size:var(--t-xl);line-height:1.35;font-weight:700}
+h3{font-size:var(--t-l);line-height:1.4;font-weight:700}
+button,input,select,textarea{font:inherit;font-size:var(--t-m);color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.muted{color:var(--ink-2)}
+.small{font-size:var(--t-s)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* =========================================================
+   3. APP SHELL — ヘッダー / タブ / 下部ナビ
+   ========================================================= */
+.app-bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.app-bar__in{max-width:1280px;margin:0 auto;height:var(--bar-h);padding:0 max(16px,3vw);display:flex;align-items:center;gap:var(--s4)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
+.brand__mark{width:36px;height:36px;display:grid;place-items:center;font:400 28px/1 var(--f-kai);color:var(--ink);position:relative}
+.brand__mark::after{content:"";position:absolute;right:1px;bottom:3px;width:9px;height:9px;border-radius:50%;background:var(--shu)}
+.brand__name{font-weight:800;font-size:var(--t-l);letter-spacing:.04em}
+.tabs{display:none;margin-inline:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-chip);padding:4px;gap:2px}
+.tab{border:0;background:none;min-height:40px;padding:0 20px;border-radius:var(--r-chip);color:var(--ink-2);font-weight:500;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tab svg{width:20px;height:20px}
+.tab[aria-selected=true]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.app-bar__tools{margin-left:auto;display:flex;gap:var(--s2);align-items:center}
+.icon-btn{width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid transparent;background:none;display:grid;place-items:center;color:var(--ink-2)}
+.icon-btn:hover{background:var(--surface-2);color:var(--ink)}
+.icon-btn svg{width:22px;height:22px}
+.who{display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--ink-2);padding:0 4px 0 12px;border-left:1px solid var(--line);min-height:var(--tap)}
+.who b{color:var(--ink);font-weight:700}
+
+/* 下部ナビ（スマホ） */
+.bottom-nav{position:sticky;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.bottom-nav .tab{flex-direction:column;gap:2px;min-height:56px;padding:4px;border-radius:14px;font-size:var(--t-xs);background:none;box-shadow:none}
+.bottom-nav .tab svg{width:24px;height:24px}
+.bottom-nav .tab[aria-selected=true]{color:var(--ink);background:var(--surface-2);box-shadow:none}
+@media (min-width:768px){.tabs{display:flex}.bottom-nav{display:none}.who{display:flex}}
+@media (max-width:767px){.who{display:none}}
+
+/* =========================================================
+   4. LAYOUT
+   ========================================================= */
+.page{max-width:1280px;margin:0 auto;padding:var(--s5) max(16px,3vw) var(--s8)}
+.screen-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s3) var(--s5);margin-bottom:var(--s5)}
+.screen-head p{color:var(--ink-2);font-size:var(--t-s);margin-top:2px}
+.screen-head__actions{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.panel{background:var(--surface);border-radius:var(--r-panel);padding:var(--s5)}
+.panel + .panel{margin-top:var(--s4)}
+.section{padding-block:var(--s6) 0}
+.section__head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s4);flex-wrap:wrap}
+.section__head p{font-size:var(--t-s);color:var(--ink-2)}
+.stack-s>*+*{margin-top:var(--s2)}
+
+/* =========================================================
+   5. COMPONENTS
+   ========================================================= */
+/* ボタン：主操作は墨。朱はボタンに使わない */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);padding:0 18px;border-radius:var(--r-ctl);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-weight:700;font-size:var(--t-m);text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn svg{width:20px;height:20px;flex:none}
+.btn--primary{background:var(--act);border-color:var(--act);color:var(--on-act)}
+.btn--primary:hover{background:color-mix(in srgb,var(--act) 86%,var(--bg))}
+.btn--ghost{border-color:transparent;background:none;color:var(--ink-2)}
+.btn--ghost:hover{color:var(--ink);background:var(--surface-2)}
+.btn--lg{min-height:52px;padding:0 24px;font-size:var(--t-l);border-radius:14px}
+.btn--block{width:100%}
+
+/* セグメント */
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-ctl);padding:3px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg button{border:0;background:none;min-height:38px;padding:0 14px;border-radius:9px;color:var(--ink-2);font-size:var(--t-s);font-weight:500;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1),0 0 0 1px var(--line)}
+.seg--full{display:flex}.seg--full button{flex:1}
+
+/* チップ（重ね表示のON/OFF・セクション移動） */
+.chips{display:flex;gap:var(--s2);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap);padding:0 14px;border-radius:var(--r-chip);border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:var(--t-s);font-weight:500;text-decoration:none;white-space:nowrap}
+.chip[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:700}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* フォーム */
+.field{display:grid;gap:6px}
+.field>span{font-size:var(--t-s);color:var(--ink-2);font-weight:500}
+.input,.select{min-height:var(--tap);border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface);padding:0 12px;font-size:var(--t-m);width:100%}
+.select{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.char-input{width:64px;height:64px;text-align:center;font:400 40px/1 var(--f-kai);border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface)}
+
+/* 紙（お手本・字・作品・重ね合わせの土台） */
+.paper{position:relative;background:var(--paper);border-radius:var(--r-paper);box-shadow:var(--shadow-paper);overflow:hidden;aspect-ratio:1}
+.paper--hanshi{aspect-ratio:243/334}
+.paper svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.paper__glyph{font-family:var(--f-kai);fill:var(--p-ink)}
+.paper__tag{position:absolute;left:8px;top:8px;font-size:var(--t-xs);font-weight:700;color:#555A62;background:rgba(255,255,255,.86);border-radius:6px;padding:1px 8px}
+
+/* 番号マーカー（重ね合わせ図と指摘リストで共通） */
+.mark{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--shu);color:#fff;font-weight:800;font-size:var(--t-s);flex:none;font-variant-numeric:tabular-nums}
+.mark--ai{background:var(--ai)}
+.mark--good{background:var(--take)}
+.mark--hollow{background:none;color:var(--shu);box-shadow:inset 0 0 0 2px var(--shu)}
+
+/* 凡例 */
+.legend{display:flex;gap:var(--s2) var(--s4);flex-wrap:wrap;font-size:var(--t-s);color:var(--ink-2);margin-top:var(--s3)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+
+/* スコア：朱の輪（唯一の大きな装飾） */
+.score{display:flex;align-items:center;gap:var(--s5)}
+.score__ring{position:relative;width:132px;height:132px;flex:none}
+.score__ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.score__val{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1}
+.score__val b{font-size:var(--t-score);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.score__val small{font-size:var(--t-s);color:var(--ink-2);font-weight:500;margin-top:4px}
+.score__body h2{font-size:var(--t-xl)}
+.score__delta{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-s);font-weight:700;color:var(--take);margin-top:6px}
+.score__delta.down{color:var(--shu)}
+
+/* 指標バー（字形・傾き…の内訳） */
+.metrics{display:grid;gap:var(--s3);margin-top:var(--s5)}
+.metric{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.6em;gap:var(--s3);align-items:center;font-size:var(--t-s)}
+.metric__bar{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.metric__bar i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.metric__bar i.low{background:var(--shu)}
+.metric b{text-align:right;font-variant-numeric:tabular-nums}
+
+/* 指摘リスト：番号＝図の番号。枠で囲まず行で区切る */
+.issues{list-style:none;padding:0;display:grid}
+.issue{display:grid;grid-template-columns:28px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-top:1px solid var(--line)}
+.issue:first-child{border-top:0;padding-top:0}
+.issue__title{font-weight:700;font-size:var(--t-m);line-height:1.5}
+.issue__body{font-size:var(--t-s);color:var(--ink-2);margin-top:2px}
+.issue__tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:var(--t-xs);font-weight:700;padding:2px 8px;border-radius:6px;background:var(--surface-2);color:var(--ink-2)}
+.tag--shu{background:var(--shu-wash);color:var(--shu)}
+.tag--ai{background:var(--ai-wash);color:var(--ai)}
+.tag--take{background:var(--take-wash);color:var(--take)}
+
+/* セクション移動（添削シート内のスティッキーなチップ列） */
+.jump{position:sticky;top:var(--bar-h);z-index:5;background:var(--bg);padding:var(--s2) 0;margin:var(--s5) 0 0;display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.jump a{flex:none}
+
+/* AI講評ブロック：先生の朱筆＝左に朱の筆線、本文は Klee One */
+.ai-note{position:relative;background:var(--surface);border-radius:var(--r-panel);padding:var(--s5) var(--s5) var(--s5) calc(var(--s5) + 14px)}
+.ai-note::before{content:"";position:absolute;left:var(--s4);top:var(--s5);bottom:var(--s5);width:4px;border-radius:4px;background:linear-gradient(var(--shu),color-mix(in srgb,var(--shu) 35%,transparent))}
+.ai-note__head{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.ai-note__who{display:flex;align-items:center;gap:10px;font-weight:700}
+.ai-note__who small{font-weight:400;color:var(--ink-3);font-size:var(--t-xs)}
+.ai-note__text{font-family:var(--f-hand);font-weight:600;font-size:17px;line-height:1.95;margin-top:var(--s3);max-width:38em}
+.ai-note h4{font-size:var(--t-s);font-weight:700;color:var(--ink-2);margin:var(--s5) 0 var(--s2)}
+.priority{list-style:none;padding:0;display:grid;gap:var(--s2);counter-reset:p}
+.priority li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:var(--s3);align-items:start;font-size:var(--t-m)}
+.priority li::before{counter-increment:p;content:counter(p);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:var(--t-s);color:var(--shu);box-shadow:inset 0 0 0 2px var(--shu)}
+.good-list{padding-left:1.2em;font-size:var(--t-m)}
+.good-list li::marker{color:var(--take)}
+/* AI考え中 */
+.thinking{display:flex;align-items:center;gap:var(--s3);color:var(--ink-2);font-size:var(--t-s);margin-top:var(--s4)}
+.thinking svg{width:84px;height:18px;flex:none}
+.thinking path{stroke:var(--shu);stroke-width:5;stroke-linecap:round;fill:none;stroke-dasharray:90;stroke-dashoffset:90;animation:brush 1.6s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes brush{0%{stroke-dashoffset:90;opacity:1}60%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.skel{border-radius:6px;height:14px;background:linear-gradient(90deg,var(--surface-2),color-mix(in srgb,var(--surface-2) 40%,var(--line)),var(--surface-2));background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.thinking path{animation:none;stroke-dashoffset:0}.skel{animation:none}}
+
+/* 画像カード（受賞作） */
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s4)}
+.img-card{display:grid;gap:var(--s2);background:none;border:0;padding:0;text-align:left;color:inherit}
+.img-card .paper{border-radius:var(--r-paper)}
+.img-card__meta{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);font-size:var(--t-s)}
+.img-card__meta span{color:var(--ink-2)}
+.award{position:absolute;left:8px;top:8px;font-size:var(--t-xs);font-weight:800;padding:2px 8px;border-radius:6px;background:#1A1C20;color:#fff;letter-spacing:.06em}
+.award--gold{background:#B8862B}
+.award--top{background:#D9381E}
+.img-card--add{border:1.5px dashed var(--line-strong);border-radius:12px;display:grid;place-items:center;align-content:center;gap:6px;color:var(--ink-2);font-weight:700;min-height:180px;font-size:var(--t-s)}
+.img-card--add svg{width:28px;height:28px}
+
+/* 範囲メーター（入賞作の範囲と自分の位置） */
+.range{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:var(--s2) var(--s4);align-items:center;padding:var(--s3) 0;border-top:1px solid var(--line)}
+.range:first-child{border-top:0}
+.range__label{font-size:var(--t-s);font-weight:700}
+.range__label small{display:block;font-weight:400;color:var(--ink-3);font-size:var(--t-xs)}
+.range__track{position:relative;height:28px}
+.range__track::before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;background:var(--line)}
+.range__band{position:absolute;top:8px;height:12px;border-radius:6px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.range__band--top{background:color-mix(in srgb,var(--shu) 22%,transparent);top:8px}
+.range__dot{position:absolute;top:6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 3px var(--ink)}
+.range__dot--top{box-shadow:inset 0 0 0 3px var(--shu)}
+.range__you{position:absolute;top:3px;width:4px;height:22px;margin-left:-2px;border-radius:2px;background:var(--ai)}
+.range__you::after{content:attr(data-label);position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--ai);white-space:nowrap}
+.range__scale{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:-6px}
+
+/* 表 */
+.table{width:100%;border-collapse:collapse;font-size:var(--t-s)}
+.table th,.table td{text-align:left;padding:var(--s3) var(--s2);border-top:1px solid var(--line);vertical-align:top}
+.table th{font-weight:700;color:var(--ink-2);white-space:nowrap}
+.table thead th{border-top:0;font-size:var(--t-xs)}
+.table .brush{font:400 26px/1.1 var(--f-kai);white-space:nowrap}
+
+/* ステップ（指導計画：本当に順番がある内容） */
+.steps{list-style:none;padding:0;display:grid;gap:0}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s4);position:relative;padding-bottom:var(--s5)}
+.step:last-child{padding-bottom:0}
+.step::before{content:"";position:absolute;left:31px;top:40px;bottom:4px;width:2px;background:var(--line)}
+.step:last-child::before{display:none}
+.step__when{width:64px;height:40px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:var(--t-xs);font-weight:800;color:var(--ink-2);text-align:center;line-height:1.2}
+.step--now .step__when{background:var(--act);color:var(--on-act)}
+.step b{display:block}
+.step p{font-size:var(--t-s);color:var(--ink-2)}
+
+/* ダイアログ */
+.dialog{border:0;padding:0;border-radius:24px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-pop);width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.dialog::backdrop{background:rgba(17,18,21,.55);backdrop-filter:blur(3px)}
+.dialog__head{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding:var(--s4) var(--s4) var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+.dialog__body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--s5);padding:var(--s5)}
+.dialog__foot{display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s4) var(--s5);border-top:1px solid var(--line);flex-wrap:wrap}
+.crop{position:relative;background:#2A2C31;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
+.crop__shot{position:absolute;inset:0;width:100%;height:100%}
+.crop__sel{position:absolute;left:38%;top:12%;width:26%;height:74%;box-shadow:0 0 0 9999px rgba(0,0,0,.5);outline:2px solid #fff}
+.crop__sel i{position:absolute;width:22px;height:22px;background:#fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.crop__sel i:nth-child(1){left:-11px;top:-11px}.crop__sel i:nth-child(2){right:-11px;top:-11px}.crop__sel i:nth-child(3){left:-11px;bottom:-11px}.crop__sel i:nth-child(4){right:-11px;bottom:-11px}
+@media (max-width:719px){.dialog__body{grid-template-columns:minmax(0,1fr);padding:var(--s4)}.dialog{border-radius:20px 20px 0 0;margin:auto 0 0;width:100vw;max-width:100vw}.dialog__foot{display:grid;grid-template-columns:1fr 1fr;padding-bottom:calc(var(--s4) + env(safe-area-inset-bottom))}.dialog__foot .btn--primary{grid-column:1/-1;grid-row:1}}
+
+/* 空状態 */
+.empty{display:grid;justify-items:center;text-align:center;gap:var(--s3);padding:var(--s7) var(--s5);border:1.5px dashed var(--line-strong);border-radius:var(--r-panel)}
+.empty__glyph{font:400 72px/1 var(--f-kai);color:var(--line-strong)}
+.empty p{max-width:28em;color:var(--ink-2);font-size:var(--t-s)}
+
+/* =========================================================
+   6. SCREENS
+   ========================================================= */
+/* --- 一字添削 --- */
+.ji{display:grid;gap:var(--s5)}
+.ji__sources{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.src{display:grid;gap:var(--s2)}
+.src__head{display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.src__head h3{font-size:var(--t-s);font-weight:700}
+.src__edit{font-size:var(--t-s);font-weight:700;color:var(--ink-2);background:none;border:0;min-height:var(--tap);padding:0 4px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-strong)}
+.src .paper{box-shadow:var(--shadow-paper)}
+.ji__overlay-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin:var(--s5) 0 var(--s3);flex-wrap:wrap}
+.ji__report{min-width:0}
+.density{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.density figure{display:grid;gap:6px}
+.density figcaption{font-size:var(--t-s);color:var(--ink-2);font-weight:500}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;aspect-ratio:1;background:var(--paper);padding:2px;border-radius:var(--r-paper);box-shadow:var(--shadow-paper)}
+.grid4 i{border-radius:2px;background:rgba(26,28,32,var(--d))}
+.grid4 i.hot{outline:2px solid #D9381E;outline-offset:-2px}
+.grid4 i.cold{outline:2px solid #2B50A3;outline-offset:-2px}
+.strokes{display:grid}
+.stroke{display:grid;grid-template-columns:44px minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line);align-items:center}
+.stroke:first-child{border-top:0}
+.stroke__fig{width:44px;height:44px;border-radius:8px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--paper-edge);position:relative}
+.stroke__fig svg{width:100%;height:100%}
+.stroke__name{font-weight:700;font-size:var(--t-s)}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
+.phase{font-size:var(--t-xs);padding:3px 6px;border-radius:6px;background:var(--surface-2);color:var(--ink-2);display:flex;gap:4px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phase::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--take);flex:none}
+.phase.ng{background:var(--shu-wash);color:var(--shu);font-weight:700}.phase.ng::before{background:var(--shu)}
+.phase.so{color:var(--warn)}.phase.so::before{background:var(--warn)}
+.kimyaku{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:var(--s5);align-items:start}
+.history svg{width:100%;height:120px;display:block}
+.history__row{display:flex;gap:var(--s2);overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.history__item{flex:none;width:64px;text-align:center;font-size:var(--t-xs);color:var(--ink-2)}
+.history__item .paper{width:64px;margin-bottom:4px}
+.history__item .paper span{position:absolute;inset:0;display:grid;place-items:center;font:400 40px/1 var(--f-kai);color:#1A1C20}
+
+@media (min-width:1000px){
+  .ji{grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:var(--s7);align-items:start}
+  .ji__work{position:sticky;top:calc(var(--bar-h) + var(--s5))}
+}
+@media (min-width:768px) and (max-width:999px){
+  .ji__work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:var(--s5);align-items:start}
+  .ji__sources{grid-template-columns:1fr;gap:var(--s4)}
+  .ji__overlay-head{margin-top:0}
+}
+@media (max-width:540px){.kimyaku{grid-template-columns:minmax(0,1fr)}.kimyaku>.paper{max-width:260px}}
+
+/* --- 作品添削 --- */
+.work{display:grid;gap:var(--s5)}
+.work__photo{max-width:560px;width:100%;margin-inline:auto}
+.work__layers{margin-top:var(--s3)}
+.work__setup{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.work__summary{display:flex;gap:var(--s5);align-items:center;flex-wrap:wrap}
+.place-stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4);margin-top:var(--s5)}
+.place-stat div{border-left:2px solid var(--line);padding-left:var(--s3)}
+.place-stat b{display:block;font-size:var(--t-2xl);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.place-stat b small{font-size:var(--t-s);font-weight:500;color:var(--ink-2);margin-left:2px}
+.place-stat span{font-size:var(--t-xs);color:var(--ink-2)}
+@media (min-width:1000px){.work{grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:var(--s7);align-items:start}.work__left{position:sticky;top:calc(var(--bar-h) + var(--s5))}}
+
+/* --- 展覧会分析 --- */
+.ex{display:grid;gap:var(--s5)}
+.ex-list{list-style:none;padding:0;display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * max(16px,3vw));padding:0 max(16px,3vw)}
+.ex-list>li{flex:none}
+.ex-item{flex:none;display:grid;gap:2px;text-align:left;min-height:56px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:200px}
+.ex-item b{font-size:var(--t-s)}
+.ex-item span{font-size:var(--t-xs);color:var(--ink-2)}
+.ex-item[aria-current=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ex__cols{display:grid;gap:var(--s5)}
+.legend-dots{display:flex;gap:var(--s4);flex-wrap:wrap;font-size:var(--t-xs);color:var(--ink-2);margin-bottom:var(--s2)}
+.legend-dots span{display:inline-flex;gap:6px;align-items:center}
+.legend-dots i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--ink)}
+.legend-dots i.top{box-shadow:inset 0 0 0 3px var(--shu)}
+.legend-dots i.you{width:4px;height:14px;border-radius:2px;background:var(--ai);box-shadow:none}
+@media (min-width:1000px){
+  .ex{grid-template-columns:240px minmax(0,1fr);gap:var(--s6);align-items:start}
+  .ex-list{flex-direction:column;overflow:visible;margin:0;padding:0;position:sticky;top:calc(var(--bar-h) + var(--s5))}
+  .ex-item{min-width:0;border-color:transparent;background:none}
+  .ex-item[aria-current=true]{background:var(--surface);border-color:transparent;box-shadow:none;position:relative}
+  .ex-item[aria-current=true]::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--ink)}
+  .ex__cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+}
+
+.foot-note{max-width:1280px;margin:0 auto;padding:0 max(16px,3vw) var(--s6);font-size:var(--t-xs);color:var(--ink-3)}
+</style>
+</head>
+<body>
+
+<!-- ========== APP BAR ========== -->
+<header class="app-bar">
+  <div class="app-bar__in">
+    <a class="brand" href="#" aria-label="書道添削">
+      <span class="brand__mark" aria-hidden="true">添</span>
+      <span class="brand__name">書道添削</span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="画面">
+      <button class="tab" role="tab" data-go="ji" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16" opacity=".35"/><path d="M8 8.5c2.5-.5 5.5-.5 8 0M12 8v8.5"/></svg>一字添削</button>
+      <button class="tab" role="tab" data-go="work" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M14.5 6v8M9.5 6v8" /><path d="M8 18h2" /></svg>作品添削</button>
+      <button class="tab" role="tab" data-go="ex" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/></svg>展覧会分析</button>
+    </nav>
+    <div class="app-bar__tools">
+      <button class="icon-btn" id="themeBtn" aria-label="表示テーマを切り替え（自動・ライト・ダーク）" title="テーマ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+      <div class="who"><span>先生</span><b>山本 美和</b></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- =====================================================
+     画面1：一字添削
+     ===================================================== -->
+<section class="page screen" id="ji" aria-labelledby="ji-h">
+  <div class="screen-head">
+    <div>
+      <h1 id="ji-h">一字添削</h1>
+      <p>小学5年 佐藤 ひなた さん ・ 「永」楷書 ・ 今日3回目</p>
+    </div>
+    <div class="screen-head__actions">
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>書き直す</button>
+      <button class="btn btn--primary">記録する</button>
+    </div>
+  </div>
+
+  <div class="ji">
+    <!-- 左：比べる2枚＋重ね合わせ -->
+    <div class="ji__work">
+      <div class="ji__sources">
+        <div class="src">
+          <div class="src__head"><h3>お手本</h3><button class="src__edit">変える</button></div>
+          <div class="paper">
+            <svg viewBox="0 0 200 200" aria-label="お手本の永">
+              <g stroke="var(--p-guide)" stroke-width="1" stroke-dasharray="3 4"><path d="M100 8v184M8 100h184"/></g>
+              <text class="paper__glyph" x="100" y="168" font-size="160" text-anchor="middle">永</text>
+            </svg>
+          </div>
+          <div class="seg seg--full" role="group" aria-label="お手本の種類"><button aria-pressed="true">文字＋書体</button><button aria-pressed="false">写真</button></div>
+        </div>
+        <div class="src">
+          <div class="src__head"><h3>あなたの字</h3><button class="src__edit">書き直す</button></div>
+          <div class="paper">
+            <svg viewBox="0 0 200 200" aria-label="生徒が書いた永">
+              <g stroke="var(--p-guide)" stroke-width="1" stroke-dasharray="3 4"><path d="M100 8v184M8 100h184"/></g>
+              <text class="paper__glyph" x="96" y="170" font-size="156" text-anchor="middle" style="font-family:var(--f-gyo)" transform="rotate(-4 100 100) translate(4 2) scale(1.05 .97)">永</text>
+            </svg>
+          </div>
+          <div class="seg seg--full" role="group" aria-label="自分の字の入れ方"><button aria-pressed="true">画面に書く</button><button aria-pressed="false">写真</button></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="ji__overlay-head">
+          <h2>重ね合わせ</h2>
+          <div class="seg" role="group" aria-label="表示"><button aria-pressed="true">重ね</button><button aria-pressed="false">差分</button><button aria-pressed="false">気脈</button></div>
+        </div>
+        <div class="paper">
+          <svg viewBox="0 0 200 200" aria-label="お手本と自分の字の重ね合わせ。番号は指摘の位置">
+            <g stroke="var(--p-guide)" stroke-width=".8" stroke-dasharray="3 4"><path d="M100 8v184M8 100h184"/></g>
+            <text x="100" y="168" font-size="160" text-anchor="middle" style="font-family:var(--f-kai)" fill="var(--p-shu)" opacity=".9">永</text>
+            <text x="96" y="170" font-size="156" text-anchor="middle" style="font-family:var(--f-gyo);mix-blend-mode:multiply" fill="var(--p-ai)" opacity=".85" transform="rotate(-4 100 100) translate(4 2) scale(1.05 .97)">永</text>
+            <!-- 重心 -->
+            <g stroke-width="1.4" fill="none"><circle cx="100" cy="100" r="4" stroke="var(--p-shu)"/><circle cx="106" cy="94" r="4" stroke="var(--p-ai)"/><path d="M100 100L106 94" stroke="#555" stroke-dasharray="2 2"/></g>
+            <!-- 番号 -->
+            <g font-family="Murecho,sans-serif" font-weight="800" font-size="11" text-anchor="middle">
+              <circle cx="40" cy="70" r="10" fill="var(--p-shu)"/><text x="40" y="74" fill="#fff">1</text>
+              <circle cx="164" cy="150" r="10" fill="var(--p-shu)"/><text x="164" y="154" fill="#fff">2</text>
+              <circle cx="122" cy="30" r="10" fill="var(--p-ai)"/><text x="122" y="34" fill="#fff">3</text>
+              <circle cx="58" cy="160" r="10" fill="var(--p-shu)"/><text x="58" y="164" fill="#fff">4</text>
+            </g>
+          </svg>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--shu)"></i>お手本にあって足りない線</span>
+          <span><i style="background:var(--ai)"></i>はみ出した線</span>
+          <span><i style="background:var(--ink)"></i>重なった線</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：添削シート -->
+    <div class="ji__report">
+      <div class="score">
+        <div class="score__ring">
+          <svg viewBox="0 0 132 132" aria-hidden="true">
+            <circle cx="66" cy="66" r="58" fill="none" stroke="var(--line)" stroke-width="3"/>
+            <path d="M66 8a58 58 0 1 1-55.2 40" fill="none" stroke="var(--shu)" stroke-width="7" stroke-linecap="round"/>
+            <path d="M14 42c-2 4-3.4 7.8-4.2 11" fill="none" stroke="var(--shu)" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+          </svg>
+          <div class="score__val"><b>78</b><small>/100</small></div>
+        </div>
+        <div class="score__body">
+          <h2>形はとれています。右のはらいを長く</h2>
+          <p class="muted small">字の大きさと位置をそろえて比べた結果です。</p>
+          <span class="score__delta">前回より +6</span>
+        </div>
+      </div>
+
+      <div class="metrics" aria-label="項目別の点数">
+        <div class="metric"><span>字形</span><div class="metric__bar"><i style="width:82%"></i></div><b>82</b></div>
+        <div class="metric"><span>傾き</span><div class="metric__bar"><i class="low" style="width:58%"></i></div><b>58</b></div>
+        <div class="metric"><span>縦横比</span><div class="metric__bar"><i style="width:86%"></i></div><b>86</b></div>
+        <div class="metric"><span>線の太さ</span><div class="metric__bar"><i style="width:74%"></i></div><b>74</b></div>
+        <div class="metric"><span>重心</span><div class="metric__bar"><i class="low" style="width:62%"></i></div><b>62</b></div>
+      </div>
+
+      <nav class="jump" aria-label="添削シート内の移動">
+        <a class="chip" href="#sec-issues" aria-pressed="true">指摘 4</a>
+        <a class="chip" href="#sec-density">疎密</a>
+        <a class="chip" href="#sec-brush">筆使い</a>
+        <a class="chip" href="#sec-kimyaku">気脈</a>
+        <a class="chip" href="#sec-ai">AI講評</a>
+        <a class="chip" href="#sec-log">記録</a>
+      </nav>
+
+      <section class="section" id="sec-issues">
+        <div class="section__head"><h2>指摘</h2><p>番号は図と同じ位置です</p></div>
+        <ol class="issues">
+          <li class="issue"><span class="mark">1</span><div><div class="issue__title">左のはらいが短く、角度が立っています</div><p class="issue__body">お手本より約18%短く、起点が4mm右です。左下へもう少し寝かせて長く払いましょう。</p><div class="issue__tags"><span class="tag tag--shu">字形</span><span class="tag">第4画</span></div></div></li>
+          <li class="issue"><span class="mark">2</span><div><div class="issue__title">右はらいが途中で細くなりすぎています</div><p class="issue__body">送筆の終わりで力が抜けています。払う直前に一度押さえてから抜きます。</p><div class="issue__tags"><span class="tag tag--shu">線の太さ</span><span class="tag">第5画</span></div></div></li>
+          <li class="issue"><span class="mark mark--ai">3</span><div><div class="issue__title">点が右上へはみ出しています</div><p class="issue__body">お手本の位置から右へ6mm、上へ3mm。縦画の真上に置くと字の軸が通ります。</p><div class="issue__tags"><span class="tag tag--ai">はみ出し</span><span class="tag">第1画</span></div></div></li>
+          <li class="issue"><span class="mark">4</span><div><div class="issue__title">字全体が左へ4°傾いています</div><p class="issue__body">縦画をまっすぐ下ろすと、重心のずれ（右上へ7%）も一緒に直ります。</p><div class="issue__tags"><span class="tag tag--shu">傾き</span><span class="tag tag--shu">重心</span></div></div></li>
+        </ol>
+      </section>
+
+      <section class="section" id="sec-density">
+        <div class="section__head"><h2>疎密</h2><p>4×4のマスごとの墨の濃さ</p></div>
+        <div class="density">
+          <figure><div class="grid4" aria-label="お手本の疎密">
+            <i style="--d:.05"></i><i style="--d:.30"></i><i style="--d:.18"></i><i style="--d:.04"></i>
+            <i style="--d:.22"></i><i style="--d:.55"></i><i style="--d:.42"></i><i style="--d:.20"></i>
+            <i style="--d:.12"></i><i style="--d:.48"></i><i style="--d:.36"></i><i style="--d:.30"></i>
+            <i style="--d:.26"></i><i style="--d:.34"></i><i style="--d:.14"></i><i style="--d:.32"></i></div>
+            <figcaption>お手本</figcaption></figure>
+          <figure><div class="grid4" aria-label="自分の字の疎密">
+            <i style="--d:.06"></i><i style="--d:.28"></i><i class="cold" style="--d:.34"></i><i style="--d:.06"></i>
+            <i style="--d:.20"></i><i class="hot" style="--d:.78"></i><i style="--d:.40"></i><i style="--d:.18"></i>
+            <i style="--d:.10"></i><i style="--d:.52"></i><i style="--d:.34"></i><i style="--d:.24"></i>
+            <i class="hot" style="--d:.08"></i><i style="--d:.30"></i><i style="--d:.12"></i><i class="hot" style="--d:.14"></i></div>
+            <figcaption>あなた ・ 中心が詰まり、下の左右が空いています</figcaption></figure>
+        </div>
+      </section>
+
+      <section class="section" id="sec-brush">
+        <div class="section__head"><h2>筆使い</h2><p>起筆・送筆・終筆を画ごとに</p></div>
+        <div class="strokes">
+          <div class="stroke"><div class="stroke__fig"><svg viewBox="0 0 44 44"><path d="M20 9l5 4" stroke="#D9381E" stroke-width="4" stroke-linecap="round"/></svg></div><div><div class="stroke__name">第1画 点</div><div class="phases"><span class="phase">起筆</span><span class="phase">送筆</span><span class="phase">とめ</span></div></div></div>
+          <div class="stroke"><div class="stroke__fig"><svg viewBox="0 0 44 44"><path d="M14 16h14v20l-4-3" stroke="#D9381E" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></div><div><div class="stroke__name">第2画 横画・縦画・はね</div><div class="phases"><span class="phase">起筆</span><span class="phase so">送筆 ふるえ</span><span class="phase ng">はね 弱い</span></div></div></div>
+          <div class="stroke"><div class="stroke__fig"><svg viewBox="0 0 44 44"><path d="M10 22h7l-8 10" stroke="#D9381E" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></div><div><div class="stroke__name">第3画 横画・左はらい</div><div class="phases"><span class="phase">起筆</span><span class="phase">送筆</span><span class="phase">はらい</span></div></div></div>
+          <div class="stroke"><div class="stroke__fig"><svg viewBox="0 0 44 44"><path d="M24 22l-12 14" stroke="#D9381E" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></div><div><div class="stroke__name">第4画 左はらい</div><div class="phases"><span class="phase ng">二度書き</span><span class="phase">送筆</span><span class="phase so">はらい 短い</span></div></div></div>
+          <div class="stroke"><div class="stroke__fig"><svg viewBox="0 0 44 44"><path d="M26 22l10 14" stroke="#D9381E" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></div><div><div class="stroke__name">第5画 右はらい</div><div class="phases"><span class="phase">起筆</span><span class="phase ng">送筆 細い</span><span class="phase so">はらい</span></div></div></div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-kimyaku">
+        <div class="section__head"><h2>気脈</h2><p>点線は空中の筆の通り道</p></div>
+        <div class="kimyaku">
+          <div class="paper">
+            <svg viewBox="0 0 200 200" aria-label="行書の気脈の図">
+              <text x="100" y="168" font-size="156" text-anchor="middle" style="font-family:var(--f-gyo)" fill="var(--p-mute)">永</text>
+              <g fill="none" stroke-linecap="round">
+                <path d="M104 36C90 46 72 58 64 66" stroke="var(--p-ink)" stroke-width="1.6" stroke-dasharray="1 5"/>
+                <path d="M98 150C110 120 124 104 134 96" stroke="var(--p-ink)" stroke-width="1.6" stroke-dasharray="1 5"/>
+                <path d="M58 120C78 118 96 112 112 100" stroke="var(--p-shu)" stroke-width="2.2" stroke-dasharray="1 5"/>
+              </g>
+              <g font-family="Murecho,sans-serif" font-weight="800" font-size="11" text-anchor="middle"><circle cx="86" cy="116" r="10" fill="var(--p-shu)"/><text x="86" y="120" fill="#fff">5</text></g>
+            </svg>
+          </div>
+          <ol class="issues">
+            <li class="issue"><span class="mark">5</span><div><div class="issue__title">3画目から4画目で気持ちが切れています</div><p class="issue__body">筆を上げてから次の入りまで0.9秒。お手本の流れでは、はらいの勢いのまま左下から右上へ戻ってきます。</p></div></li>
+            <li class="issue"><span class="mark mark--good">良</span><div><div class="issue__title">1画目から2画目のつながりは自然です</div><p class="issue__body">点の向きが次の横画の入りを向いています。</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" id="sec-ai">
+        <div class="ai-note">
+          <div class="ai-note__head">
+            <div class="ai-note__who">AI講評 <small>Claude ・ 先生向けの言葉づかい</small></div>
+            <button class="btn btn--ghost" id="regen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/></svg>書き直してもらう</button>
+          </div>
+          <div id="aiBody">
+            <p class="ai-note__text">縦画がまっすぐ通っていて、字の骨組みはしっかりしています。あとは「左右の払いの釣り合い」です。右はらいを長く、太く書き切ると、字が安定して大きく見えますよ。</p>
+            <h4>まず直す3つ</h4>
+            <ol class="priority">
+              <li>右はらいは、払う手前で一度ぐっと押さえてから抜く</li>
+              <li>縦画を紙の中心線に合わせ、傾きをなくす</li>
+              <li>左はらいの入りを2mm左へ、少し寝かせて長く</li>
+            </ol>
+            <h4>良い所</h4>
+            <ul class="good-list"><li>点の向きが次の画につながっている</li><li>横画の起筆がきちんと入っている</li></ul>
+            <h4>今日の練習</h4>
+            <p>右はらいだけを10本。そのあと「永」を3枚、1枚ごとに重ね合わせで長さを確かめます。</p>
+          </div>
+          <div id="aiThinking" hidden>
+            <div class="thinking" role="status"><svg viewBox="0 0 90 18" aria-hidden="true"><path d="M4 12C24 4 50 4 86 9"/></svg>講評を書いています…</div>
+            <div class="stack-s" style="margin-top:16px"><div class="skel" style="width:92%"></div><div class="skel" style="width:84%"></div><div class="skel" style="width:60%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section history" id="sec-log">
+        <div class="section__head"><h2>練習の記録</h2><p>「永」の点数 ・ 直近8回</p></div>
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-label="点数の推移：52点から78点へ">
+          <g stroke="var(--line)" stroke-width="1"><path d="M0 20H320M0 60H320M0 100H320"/></g>
+          <polyline points="10,92 52,84 94,86 136,70 178,62 220,58 262,50 304,36" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+          <circle cx="304" cy="36" r="5" fill="var(--shu)"/>
+        </svg>
+        <div class="history__row" style="margin-top:12px">
+          <div class="history__item"><div class="paper"><span>永</span></div><span class="num">12/02 52</span></div>
+          <div class="history__item"><div class="paper"><span style="transform:rotate(-6deg)">永</span></div><span class="num">12/06 60</span></div>
+          <div class="history__item"><div class="paper"><span style="font-family:var(--f-gyo)">永</span></div><span class="num">12/11 66</span></div>
+          <div class="history__item"><div class="paper"><span>永</span></div><span class="num">12/15 72</span></div>
+          <div class="history__item"><div class="paper"><span>永</span></div><span class="num">今日 78</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================
+     画面2：作品添削（配置）
+     ===================================================== -->
+<section class="page screen" id="work" aria-labelledby="work-h" hidden>
+  <div class="screen-head">
+    <div>
+      <h1 id="work-h">作品添削</h1>
+      <p>半紙の写真から字を切り出し、配置を見ます</p>
+    </div>
+    <div class="screen-head__actions">
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>撮り直す</button>
+      <button class="btn btn--primary">記録する</button>
+    </div>
+  </div>
+
+  <div class="work">
+    <div class="work__left">
+      <div class="work__photo">
+        <div class="paper paper--hanshi">
+          <svg viewBox="0 0 243 334" aria-label="半紙の作品写真に中心線と字の枠を重ねた図">
+            <rect width="243" height="334" fill="#FBFBF8"/>
+            <!-- 作品：右行「希望」、左行「の光」、落款 -->
+            <g style="font-family:var(--f-kai)" fill="#1A1C20" text-anchor="middle">
+              <text x="168" y="118" font-size="88">希</text>
+              <text x="172" y="222" font-size="92">望</text>
+              <text x="86" y="114" font-size="70">の</text>
+              <text x="80" y="220" font-size="94">光</text>
+              <text x="30" y="212" font-size="12" style="writing-mode:vertical-rl;font-family:var(--f-kai)">五年 佐藤ひなた</text>
+            </g>
+            <!-- 理想の中心線（藍）と実際（朱） -->
+            <g stroke-width="1.3" fill="none">
+              <path d="M168 20V314" stroke="var(--p-ai)" stroke-dasharray="5 4"/>
+              <path d="M80 20V314" stroke="var(--p-ai)" stroke-dasharray="5 4"/>
+              <path d="M168 40L172 132L172 236" stroke="var(--p-shu)"/>
+              <path d="M86 46L86 128L80 236" stroke="var(--p-shu)"/>
+            </g>
+            <!-- 字の枠 -->
+            <g fill="none" stroke="var(--p-shu)" stroke-width="1" opacity=".75">
+              <rect x="125" y="40" width="86" height="88"/><rect x="126" y="140" width="92" height="94"/>
+              <rect x="54" y="62" width="64" height="62"/><rect x="34" y="140" width="92" height="92"/>
+              <rect x="20" y="200" width="20" height="98" stroke-dasharray="3 3"/>
+            </g>
+            <!-- 余白寸法 -->
+            <g stroke="#8A8F96" stroke-width=".8"><path d="M232 4v36M228 4h8M228 40h8"/><path d="M232 236v94M228 236h8M228 330h8"/></g>
+            <g font-family="Murecho,sans-serif" font-size="8" fill="#555A62"><text x="212" y="26">天 12</text><text x="206" y="290">地 28</text></g>
+            <!-- 番号 -->
+            <g font-family="Murecho,sans-serif" font-weight="800" font-size="10" text-anchor="middle">
+              <circle cx="54" cy="58" r="9" fill="var(--p-shu)"/><text x="54" y="61.5" fill="#fff">1</text>
+              <circle cx="125" cy="135" r="9" fill="var(--p-shu)"/><text x="125" y="138.5" fill="#fff">2</text>
+              <circle cx="222" cy="300" r="9" fill="var(--p-shu)"/><text x="222" y="303.5" fill="#fff">3</text>
+              <circle cx="20" cy="192" r="9" fill="var(--p-shu)"/><text x="20" y="195.5" fill="#fff">4</text>
+            </g>
+          </svg>
+        </div>
+        <div class="chips work__layers" role="group" aria-label="重ねて表示するもの">
+          <button class="chip" aria-pressed="true"><i style="background:var(--shu)"></i>中心線</button>
+          <button class="chip" aria-pressed="true"><i style="background:var(--shu);border-radius:2px"></i>字の枠</button>
+          <button class="chip" aria-pressed="true">番号</button>
+          <button class="chip" aria-pressed="false">写真だけ</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="work__setup">
+        <label class="field"><span>学年</span><select class="select"><option>小学5年</option><option>小学6年</option><option>中学1年</option></select></label>
+        <label class="field"><span>目標の展覧会</span><select class="select"><option>県学生書き初め展</option><option>市民書道展</option></select></label>
+      </div>
+
+      <div class="section">
+        <div class="work__summary">
+          <div class="score__ring" style="width:104px;height:104px">
+            <svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="58" fill="none" stroke="var(--line)" stroke-width="3"/><path d="M66 8a58 58 0 1 1-50 87" fill="none" stroke="var(--shu)" stroke-width="7" stroke-linecap="round"/></svg>
+            <div class="score__val"><b style="font-size:44px">71</b><small>配置</small></div>
+          </div>
+          <div style="flex:1 1 220px">
+            <h2>左の行が右へ流れ、地が狭くなっています</h2>
+            <p class="muted small">県学生書き初め展（小学5年）の入賞作と比べています。</p>
+          </div>
+        </div>
+        <div class="place-stat">
+          <div><b class="num">3.2<small>mm</small></b><span>中心線のずれ（最大）</span></div>
+          <div><b class="num">±14<small>%</small></b><span>字の大きさのばらつき</span></div>
+          <div><b class="num">28<small>mm</small></b><span>地の余白</span></div>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section__head"><h2>入賞作の範囲とくらべる</h2></div>
+        <div class="legend-dots"><span><i class="top"></i>特選以上の平均</span><span><i></i>入選の平均</span><span><i class="you"></i>この作品</span></div>
+        <div class="range"><div class="range__label">字の大きさ<small>紙幅に対する割合</small></div><div class="range__track"><span class="range__band range__band--top" style="left:56%;width:18%"></span><span class="range__dot" style="left:52%"></span><span class="range__dot range__dot--top" style="left:65%"></span><span class="range__you" style="left:48%" data-label="この作品"></span></div></div>
+        <div class="range"><div class="range__label">字間のそろい<small>ばらつきが小さいほど右</small></div><div class="range__track"><span class="range__band range__band--top" style="left:62%;width:22%"></span><span class="range__dot" style="left:48%"></span><span class="range__dot range__dot--top" style="left:72%"></span><span class="range__you" style="left:40%"></span></div></div>
+        <div class="range"><div class="range__label">天地の余白比<small>天：地</small></div><div class="range__track"><span class="range__band range__band--top" style="left:40%;width:16%"></span><span class="range__dot" style="left:42%"></span><span class="range__dot range__dot--top" style="left:47%"></span><span class="range__you" style="left:22%"></span></div></div>
+        <div class="range"><div class="range__label">落款の大きさ<small>本文の字に対して</small></div><div class="range__track"><span class="range__band range__band--top" style="left:28%;width:14%"></span><span class="range__dot" style="left:38%"></span><span class="range__dot range__dot--top" style="left:34%"></span><span class="range__you" style="left:36%"></span></div></div>
+      </section>
+
+      <section class="section">
+        <div class="section__head"><h2>指摘</h2><p>番号は写真と同じ位置です</p></div>
+        <ol class="issues">
+          <li class="issue"><span class="mark">1</span><div><div class="issue__title">「の」が小さく、右に寄っています</div><p class="issue__body">他の字より面積が32%小さく、行の中心から6mm右。ひらがなも漢字の8割ほどの大きさに。</p><div class="issue__tags"><span class="tag tag--shu">字の大小</span><span class="tag tag--shu">中心線</span></div></div></li>
+          <li class="issue"><span class="mark">2</span><div><div class="issue__title">行間が上で狭く、下で広がっています</div><p class="issue__body">「希」と「の」の間は14mm、「望」と「光」の間は30mm。2行を平行に。</p><div class="issue__tags"><span class="tag tag--shu">行間</span></div></div></li>
+          <li class="issue"><span class="mark">3</span><div><div class="issue__title">地の余白が入賞作より広く、全体が上がっています</div><p class="issue__body">入賞作は天:地＝1:1.3前後。この作品は1:2.3です。書き出しを1cm下げましょう。</p><div class="issue__tags"><span class="tag tag--shu">余白</span></div></div></li>
+          <li class="issue"><span class="mark">4</span><div><div class="issue__title">名前の書き出しが高すぎます</div><p class="issue__body">「光」の中ほどから書き始め、下の余白を本文とそろえます。大きさはちょうど良いです。</p><div class="issue__tags"><span class="tag tag--shu">落款</span></div></div></li>
+        </ol>
+      </section>
+
+      <section class="section">
+        <div class="ai-note">
+          <div class="ai-note__head"><div class="ai-note__who">AI講評 <small>県学生書き初め展の入賞傾向をふまえて</small></div></div>
+          <p class="ai-note__text">一字一字は力強く書けています。この展覧会の上位作は、字を紙いっぱいに大きく書き、行がまっすぐ通っているのが特徴です。「の」を大きくして2行の幅をそろえるだけで、ぐっと入賞作に近づきます。</p>
+          <h4>まず直す3つ</h4>
+          <ol class="priority"><li>「の」を漢字の8割の大きさに</li><li>書き出しを1cm下げ、天地の余白をそろえる</li><li>左の行の中心線を鉛筆で薄く引いて練習</li></ol>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================
+     画面3：展覧会分析
+     ===================================================== -->
+<section class="page screen" id="ex" aria-labelledby="ex-h" hidden>
+  <div class="screen-head">
+    <div>
+      <h1 id="ex-h">展覧会分析</h1>
+      <p>去年の受賞作から、入賞する作品の傾向をつかみます</p>
+    </div>
+    <div class="screen-head__actions">
+      <button class="btn btn--primary" id="openCrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>受賞作を登録</button>
+    </div>
+  </div>
+
+  <div class="ex">
+    <ul class="ex-list" aria-label="展覧会">
+      <li><button class="ex-item" aria-current="true" data-ex="a"><b>県学生書き初め展</b><span>2026年1月 ・ 受賞作 24点</span></button></li>
+      <li><button class="ex-item" data-ex="b"><b>市民書道展</b><span>2026年8月 ・ 受賞作 9点</span></button></li>
+      <li><button class="ex-item" data-ex="c"><b>学年硬筆・毛筆コンクール</b><span>まだ登録がありません</span></button></li>
+    </ul>
+
+    <div id="exFilled">
+      <section>
+        <div class="section__head"><h2>登録した受賞作</h2>
+          <div class="seg" role="group" aria-label="学年で絞り込み"><button aria-pressed="true">すべて</button><button aria-pressed="false">小学</button><button aria-pressed="false">中学</button></div></div>
+        <div class="img-grid">
+          <button class="img-card"><div class="paper paper--hanshi"><svg viewBox="0 0 243 334"><rect width="243" height="334" fill="#FBFBF8"/><g style="font-family:var(--f-kai)" fill="#1A1C20" text-anchor="middle"><text x="168" y="130" font-size="104">初</text><text x="168" y="250" font-size="104">日</text><text x="74" y="130" font-size="104">の</text><text x="74" y="250" font-size="104">出</text></g></svg><span class="award award--top">特選</span></div><div class="img-card__meta"><b>初日の出</b><span>小5</span></div></button>
+          <button class="img-card"><div class="paper paper--hanshi"><svg viewBox="0 0 243 334"><rect width="243" height="334" fill="#FBFBF8"/><g style="font-family:var(--f-gyo)" fill="#1A1C20" text-anchor="middle"><text x="168" y="130" font-size="100">新</text><text x="168" y="248" font-size="100">春</text><text x="74" y="130" font-size="100">の</text><text x="74" y="248" font-size="100">光</text></g></svg><span class="award award--gold">金賞</span></div><div class="img-card__meta"><b>新春の光</b><span>小6</span></div></button>
+          <button class="img-card"><div class="paper paper--hanshi"><svg viewBox="0 0 243 334"><rect width="243" height="334" fill="#FBFBF8"/><g style="font-family:var(--f-kai)" fill="#1A1C20" text-anchor="middle"><text x="122" y="140" font-size="120">希</text><text x="122" y="275" font-size="120">望</text></g></svg><span class="award award--gold">金賞</span></div><div class="img-card__meta"><b>希望</b><span>小4</span></div></button>
+          <button class="img-card"><div class="paper paper--hanshi"><svg viewBox="0 0 243 334"><rect width="243" height="334" fill="#FBFBF8"/><g style="font-family:var(--f-kai)" fill="#1A1C20" text-anchor="middle"><text x="166" y="122" font-size="90">白</text><text x="166" y="236" font-size="90">雲</text><text x="78" y="122" font-size="90">青</text><text x="78" y="236" font-size="90">山</text></g></svg><span class="award">入選</span></div><div class="img-card__meta"><b>白雲青山</b><span>中1</span></div></button>
+          <button class="img-card img-card--add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>スクショを追加</button>
+        </div>
+      </section>
+
+      <div class="ex__cols">
+        <section class="section">
+          <div class="section__head"><h2>入賞作の数値傾向</h2><p>24点から</p></div>
+          <div class="legend-dots"><span><i class="top"></i>特選・金賞</span><span><i></i>入選</span></div>
+          <div class="range"><div class="range__label">線の太さ<small>字幅に対する割合</small></div><div class="range__track"><span class="range__band range__band--top" style="left:58%;width:20%"></span><span class="range__dot" style="left:44%"></span><span class="range__dot range__dot--top" style="left:68%"></span></div></div>
+          <div class="range"><div class="range__label">字の大きさ<small>紙幅に対する割合</small></div><div class="range__track"><span class="range__band range__band--top" style="left:60%;width:16%"></span><span class="range__dot" style="left:50%"></span><span class="range__dot range__dot--top" style="left:67%"></span></div></div>
+          <div class="range"><div class="range__label">余白<small>紙面に対する割合</small></div><div class="range__track"><span class="range__band range__band--top" style="left:22%;width:14%"></span><span class="range__dot" style="left:42%"></span><span class="range__dot range__dot--top" style="left:28%"></span></div></div>
+          <div class="range"><div class="range__label">墨量<small>黒い部分の割合</small></div><div class="range__track"><span class="range__band range__band--top" style="left:54%;width:18%"></span><span class="range__dot" style="left:46%"></span><span class="range__dot range__dot--top" style="left:62%"></span></div></div>
+          <p class="small muted" style="margin-top:12px">上位賞は入選より線が約1.4倍太く、余白が狭い（紙いっぱいに書く）傾向です。</p>
+        </section>
+
+        <section class="section">
+          <div class="ai-note">
+            <div class="ai-note__head"><div class="ai-note__who">AIの傾向分析</div></div>
+            <p class="ai-note__text">この展覧会は「堂々と大きく、太く」書いた作品が上位に入っています。細部の正確さよりも、紙面全体の迫力と行の通りが評価されているようです。墨は濃く、かすれは少なめが好まれています。</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="section">
+        <div class="section__head"><h2>学年別おすすめ課題</h2></div>
+        <div style="overflow-x:auto">
+          <table class="table">
+            <thead><tr><th>学年</th><th>課題</th><th>理由</th></tr></thead>
+            <tbody>
+              <tr><th>小3・4</th><td class="brush">希望</td><td>2字で大きく書け、上位作の「迫力」を出しやすい</td></tr>
+              <tr><th>小5・6</th><td class="brush">初日の出</td><td>ひらがなを含み、大小の変化と行の通りで差がつく</td></tr>
+              <tr><th>中学</th><td class="brush">白雲青山</td><td>行書の気脈が評価されやすい。入選作との差が最も大きい</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section__head"><h2>上位に入るための指導計画</h2><p>締め切り 1月10日まで</p></div>
+        <ol class="steps">
+          <li class="step step--now"><span class="step__when">今週</span><div><b>太い線で大きく書く練習</b><p>筆を立て、穂先の2/3まで使う。字の大きさを紙幅の65%に。</p></div></li>
+          <li class="step"><span class="step__when">12月<br>4週</span><div><b>行の中心線をそろえる</b><p>作品添削で中心線のずれ2mm以内を目標に、毎回記録。</p></div></li>
+          <li class="step"><span class="step__when">1月<br>1週</span><div><b>清書と落款</b><p>名前の位置と大きさを決め、5枚書いて一番良いものを選ぶ。</p></div></li>
+        </ol>
+      </section>
+    </div>
+
+    <div id="exEmpty" hidden>
+      <div class="empty">
+        <div class="empty__glyph" aria-hidden="true">展</div>
+        <h2>まだ受賞作がありません</h2>
+        <p>展覧会のサイトや冊子の受賞作をスクリーンショットで追加してください。3点以上で傾向が出ます。</p>
+        <button class="btn btn--primary btn--lg" data-open-crop>受賞作を登録</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<p class="foot-note">表示している生徒・作品・展覧会・数値はすべてデザイン確認用のサンプルです。</p>
+
+<!-- 下部ナビ（スマホ） -->
+<nav class="bottom-nav" role="tablist" aria-label="画面">
+  <button class="tab" role="tab" data-go="ji" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16" opacity=".35"/><path d="M8 8.5c2.5-.5 5.5-.5 8 0M12 8v8.5"/></svg>一字添削</button>
+  <button class="tab" role="tab" data-go="work" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M14.5 6v8M9.5 6v8"/><path d="M8 18h2"/></svg>作品添削</button>
+  <button class="tab" role="tab" data-go="ex" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/></svg>展覧会分析</button>
+</nav>
+
+<!-- ダイアログ：受賞作の切り抜き -->
+<dialog class="dialog" id="cropDlg" aria-labelledby="crop-h">
+  <div class="dialog__head"><h2 id="crop-h">受賞作を切り抜く</h2><button class="icon-btn" data-close aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dialog__body">
+    <div>
+      <div class="crop">
+        <svg class="crop__shot" viewBox="0 0 400 300" aria-label="受賞作一覧のスクリーンショット">
+          <rect width="400" height="300" fill="#E9EAE7"/>
+          <g fill="#fff"><rect x="20" y="30" width="100" height="140"/><rect x="152" y="30" width="100" height="140"/><rect x="284" y="30" width="100" height="140"/></g>
+          <g style="font-family:var(--f-kai)" fill="#1A1C20" text-anchor="middle" font-size="42"><text x="70" y="92">初</text><text x="70" y="150">日</text><text x="202" y="92">新</text><text x="202" y="150">春</text><text x="334" y="92">希</text><text x="334" y="150">望</text></g>
+          <g fill="#8A8F96" font-family="Murecho,sans-serif" font-size="10" text-anchor="middle"><text x="70" y="188">特選 小5</text><text x="202" y="188">金賞 小6</text><text x="334" y="188">金賞 小4</text></g>
+        </svg>
+        <div class="crop__sel"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <p class="small muted" style="margin-top:8px">四隅の丸をドラッグして、作品1点を囲みます。</p>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <label class="field"><span>賞</span>
+        <div class="seg seg--full" role="group"><button aria-pressed="false">特選</button><button aria-pressed="true">金賞</button><button aria-pressed="false">銀賞</button><button aria-pressed="false">入選</button></div></label>
+      <label class="field"><span>学年</span><select class="select"><option>小学6年</option></select></label>
+      <label class="field"><span>課題</span><input class="input" value="新春の光"></label>
+    </div>
+  </div>
+  <div class="dialog__foot"><button class="btn btn--ghost" data-close>やめる</button><button class="btn">追加して次を切り抜く</button><button class="btn btn--primary" data-close>追加する</button></div>
+</dialog>
+
+<script>
+// 画面切替（モック用）
+const $$=s=>[...document.querySelectorAll(s)];
+function go(id){
+  $$('.screen').forEach(s=>s.hidden=s.id!==id);
+  $$('[data-go]').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===id));
+  history.replaceState(null,'','#'+id);window.scrollTo(0,0);
+}
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+const h=location.hash.slice(1);if(['ji','work','ex'].includes(h))go(h);
+// セグメント・チップ（見た目だけ）
+$$('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+$$('.work__layers .chip').forEach(c=>c.onclick=()=>c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true'));
+// テーマ：自動→ライト→ダーク
+const modes=['auto','light','dark'];let m=0;
+document.getElementById('themeBtn').onclick=()=>{m=(m+1)%3;const r=document.documentElement;modes[m]==='auto'?r.removeAttribute('data-theme'):r.dataset.theme=modes[m]};
+// AI考え中
+document.getElementById('regen').onclick=()=>{const a=document.getElementById('aiBody'),t=document.getElementById('aiThinking');a.hidden=true;t.hidden=false;setTimeout(()=>{a.hidden=false;t.hidden=true},2400)};
+// 展覧会の切替（空状態）
+$$('.ex-item').forEach(b=>b.onclick=()=>{$$('.ex-item').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','true');const empty=b.dataset.ex==='c';document.getElementById('exFilled').hidden=empty;document.getElementById('exEmpty').hidden=!empty});
+// ダイアログ
+const dlg=document.getElementById('cropDlg');
+$$('#openCrop,[data-open-crop],.img-card--add').forEach(b=>b.onclick=()=>dlg.showModal());
+$$('[data-close]').forEach(b=>b.onclick=()=>dlg.close());
+</script>
+</body>
+</html>

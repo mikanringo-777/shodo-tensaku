@@ -1,0 +1,335 @@
+/* 一字添削 */
+{
+const { $, mk, esc, pct, loadImage, photoSet, applyThr, photoMsg, label, clean, toBlob, LS, gradeOpts } = SH;
+const N = AN.N, W = 600, OW = 720, PAPER = '#fffdf8', SUMI = '#14130f';
+const mCv = $('mCv'), uCv = $('uCv'), gCv = $('gCv'), uPh = $('uPh'), oCv = $('oCv');
+const mx = mCv.getContext('2d'), ux = uCv.getContext('2d', { willReadFrequently: true }), gx = gCv.getContext('2d'), px = uPh.getContext('2d'), ox = oCv.getContext('2d');
+const S = { mKind: 'font', mSrc: null, mPhoto: null, uKind: 'pad', uPhoto: null, strokes: [], base: null, sample: false, view: 'both', last: null, ai: null };
+const chOf = () => Array.from($('mChar').value.trim())[0] || '永';
+const gyosho = () => $('sStyle').value === 'gyosho';
+$('sGrade').innerHTML = gradeOpts(LS.get('shodo-grade', '小5'));
+$('sGrade').onchange = () => LS.set('shodo-grade', $('sGrade').value);
+
+/* ---------- 描画 ---------- */
+function grid(c, s) { c.save(); c.strokeStyle = 'rgba(212,54,26,.25)'; c.lineWidth = s / 300; c.setLineDash([s / 60, s / 60]); c.beginPath(); c.moveTo(s / 2, 0); c.lineTo(s / 2, s); c.moveTo(0, s / 2); c.lineTo(s, s / 2); c.stroke(); c.restore() }
+function paper(c, s) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = PAPER; c.fillRect(0, 0, s, s); grid(c, s) }
+function fit(c, src, s) { const k = Math.min(s / src.width, s / src.height), w = src.width * k, h = src.height * k; c.drawImage(src, (s - w) / 2, (s - h) / 2, w, h) }
+function hint(c, s, t) { c.fillStyle = '#8a8478'; c.font = `${s / 22}px "Zen Kaku Gothic New",sans-serif`; c.textAlign = 'center'; c.fillText(t, s / 2, s / 2) }
+function glyph(c, ch, font, wt, size, ink) {
+  c.font = `${wt} ${size}px "${font}", serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  const m = c.measureText(ch), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
+  c.fillStyle = ink; c.fillText(ch, -(r - l) / 2, (a - d) / 2); return Math.max(r + l, a + d);
+}
+async function glyphCanvas(ch, font, opt = {}) {
+  const wt = font === 'Klee One' ? 600 : 400;
+  try { await document.fonts.load(`${wt} 100px "${font}"`, ch) } catch (e) { }
+  const c = mk(W), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, W);
+  x.save(); x.translate(-999, -999); const sz = glyph(x, ch, font, wt, 100, '#fff'); x.restore();
+  const size = 100 * (opt.fill || .76) * W / Math.max(1, sz);
+  x.save(); x.translate(W / 2 + (opt.dx || 0), W / 2 + (opt.dy || 0)); if (opt.rot) x.rotate(opt.rot * Math.PI / 180); if (opt.sx) x.scale(opt.sx, opt.sy);
+  glyph(x, ch, font, wt, size, '#000'); x.restore(); return c;
+}
+async function renderFont() { S.mSrc = await glyphCanvas(chOf(), $('mFont').value); drawModel(); drawGuide(); schedule() }
+function drawModel() {
+  paper(mx, W); const src = S.mKind === 'font' ? S.mSrc : S.mPhoto && S.mPhoto.src;
+  if (!src) { hint(mx, W, '写真を選んでください'); return }
+  mx.globalCompositeOperation = 'multiply'; fit(mx, src, W); mx.globalCompositeOperation = 'source-over';
+}
+function drawGuide() {
+  paper(gx, W);
+  if ($('trace').checked && S.mKind === 'font' && S.mSrc) { gx.globalAlpha = .16; gx.globalCompositeOperation = 'multiply'; gx.drawImage(S.mSrc, 0, 0); gx.globalAlpha = 1; gx.globalCompositeOperation = 'source-over' }
+}
+
+/* ---------- 筆（時刻・速さ・筆圧を記録） ---------- */
+let cur = null;
+function dot(c, p) { c.beginPath(); c.arc(p.x, p.y, p.w / 2, 0, 7); c.fill() }
+function seg(c, a, b) { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d / (Math.min(a.w, b.w) * .12 + .5))); for (let i = 1; i <= n; i++) { const t = i / n; dot(c, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t }) } }
+function redraw() { ux.clearRect(0, 0, W, W); if (S.base) ux.drawImage(S.base, 0, 0); ux.fillStyle = SUMI; for (const s of S.strokes) { dot(ux, s.pts[0]); for (let i = 1; i < s.pts.length; i++) seg(ux, s.pts[i - 1], s.pts[i]) } }
+function pos(e) { const r = uCv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * W / r.height } }
+uCv.addEventListener('pointerdown', e => {
+  if (S.uKind !== 'pad' || e.button > 0) return; e.preventDefault();
+  try { uCv.setPointerCapture(e.pointerId) } catch (_) { }
+  if (S.sample) { S.base = null; S.sample = false; $('uMsg').textContent = '書き終わると自動で添削します。筆の動き（速さ・止め・間）も記録しています。'; redraw() }
+  const sz = +$('bSize').value, p = pos(e);
+  cur = { sz, pts: [{ ...p, w: sz * .6, t: e.timeStamp, v: 0 }] }; S.strokes.push(cur); ux.fillStyle = SUMI; dot(ux, cur.pts[0]);
+});
+function addPt(e) {
+  const p = pos(e), pts = cur.pts, q = pts[pts.length - 1], d = Math.hypot(p.x - q.x, p.y - q.y);
+  if (d < 1.5) { q.t2 = e.timeStamp; return } // 止まっている間も時刻は進める（とめ・ためらいの判定用）
+  const v = d / Math.max(1, e.timeStamp - (q.t2 || q.t)), sz = cur.sz;
+  const tgt = e.pointerType === 'pen' && e.pressure > 0 ? sz * (.22 + e.pressure * 1.1) : sz * Math.max(.32, Math.min(1.1, 1.15 - v * .3));
+  if (q.t2) { pts.push({ ...q, t: q.t2, t2: 0 }) } // 止まっていた時間を点として残す
+  const n = { x: p.x, y: p.y, w: pts[pts.length - 1].w * .75 + tgt * .25, t: e.timeStamp, v }; pts.push(n); ux.fillStyle = SUMI; seg(ux, pts[pts.length - 2], n);
+}
+uCv.addEventListener('pointermove', e => { if (!cur) return; const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const x of ev.length ? ev : [e]) addPt(x) });
+function end(e) {
+  if (!cur) return; const p = cur.pts, n = p.length;
+  const last = p[n - 1]; if (last.t2) p.push({ ...last, t: last.t2, t2: 0 });
+  if (e && e.timeStamp - p[p.length - 1].t > 40) p.push({ ...p[p.length - 1], t: e.timeStamp }); // 離す前の止め
+  if (n > 2 && p[p.length - 1].v > .7 && e.timeStamp - p[p.length - 1].t < 40) { // 払い：速く抜けたら細く伸ばす
+    const a = p[p.length - 2], b = p[p.length - 1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; let q = b;
+    for (let i = 1; i <= 4; i++) { const w = q.w * .62, nq = { x: q.x + (b.x - a.x) / L * w * .9, y: q.y + (b.y - a.y) / L * w * .9, w, t: q.t, v: q.v }; p.push(nq); seg(ux, q, nq); q = nq }
+  }
+  cur = null; schedule();
+}
+uCv.addEventListener('pointerup', end); uCv.addEventListener('pointercancel', end);
+$('undo').onclick = () => { if (S.strokes.length) S.strokes.pop(); else { S.base = null; S.sample = false } redraw(); schedule() };
+$('clear').onclick = () => { S.strokes = []; S.base = null; S.sample = false; $('uMsg').textContent = '書き終わると自動で添削します。'; redraw(); schedule() };
+$('trace').addEventListener('change', drawGuide);
+
+/* ---------- 写真 ---------- */
+async function onFile(inp, side) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  try {
+    const ph = photoSet(await loadImage(f, 700), { flat: true }); $(side + 'Thr').value = ph.auto; applyThr(ph, ph.auto, { border: true });
+    if (side === 'm') { S.mPhoto = ph; drawModel() } else { S.uPhoto = ph; drawUserPhoto() }
+    $(side + 'Msg').textContent = photoMsg(ph); schedule();
+  } catch (e) { $(side + 'Msg').textContent = 'この画像は読み込めませんでした。JPEGかPNGでお試しください。' }
+}
+function drawUserPhoto() { paper(px, W); if (!S.uPhoto) { hint(px, W, '写真を選んでください'); return } px.globalCompositeOperation = 'multiply'; fit(px, S.uPhoto.src, W); px.globalCompositeOperation = 'source-over' }
+$('mFile').addEventListener('change', e => onFile(e.target, 'm'));
+$('uFile').addEventListener('change', e => onFile(e.target, 'u'));
+for (const s of ['m', 'u']) $(s + 'Thr').addEventListener('input', () => { const ph = s === 'm' ? S.mPhoto : S.uPhoto; if (!ph) return; applyThr(ph, +$(s + 'Thr').value, { border: true }); s === 'm' ? drawModel() : drawUserPhoto(); $(s + 'Msg').textContent = photoMsg(ph); schedule() });
+
+/* ---------- 切り替え ---------- */
+function tabs(a, b, on) { a.classList.toggle('on', on); b.classList.toggle('on', !on) }
+$('mT1').onclick = () => { S.mKind = 'font'; tabs($('mT1'), $('mT2'), true); $('mFontCtl').hidden = false; $('mPhotoCtl').hidden = true; $('mMsg').textContent = '一文字ずつ練習するのがおすすめです。'; drawModel(); drawGuide(); schedule() };
+$('mT2').onclick = () => { S.mKind = 'photo'; tabs($('mT1'), $('mT2'), false); $('mFontCtl').hidden = true; $('mPhotoCtl').hidden = false; $('mMsg').textContent = S.mPhoto ? photoMsg(S.mPhoto) : '先生のお手本や手本帳を、真上から明るい所で撮ってください。'; drawModel(); drawGuide(); schedule() };
+$('uT1').onclick = () => { S.uKind = 'pad'; tabs($('uT1'), $('uT2'), true); $('uPadCtl').hidden = false; $('uPhotoCtl').hidden = true; uPh.hidden = true; uCv.hidden = false; gCv.hidden = false; schedule() };
+$('uT2').onclick = () => { S.uKind = 'photo'; tabs($('uT1'), $('uT2'), false); $('uPadCtl').hidden = true; $('uPhotoCtl').hidden = false; uPh.hidden = false; uCv.hidden = true; gCv.hidden = true; drawUserPhoto(); $('uMsg').textContent = S.uPhoto ? photoMsg(S.uPhoto) : '半紙を真上から、影が入らないように撮ってください。字の周りだけに切り抜くとより正確です。'; schedule() };
+$('mChar').addEventListener('input', renderFont);
+$('mFont').addEventListener('change', () => { $('sStyle').value = $('mFont').value === 'Yuji Boku' ? 'gyosho' : 'kaisho'; renderFont() });
+$('sStyle').addEventListener('change', schedule);
+
+/* ---------- 正規化 ---------- */
+function fromCanvas(c) { const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = d[i * 4 + 3] > 110 && d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114 < 128 ? 1 : 0; return { m: clean(m, w, h), w, h } }
+function fromPad() { const w = W, d = ux.getImageData(0, 0, w, w).data, m = new Uint8Array(w * w); for (let i = 0; i < w * w; i++) m[i] = d[i * 4 + 3] > 110 ? 1 : 0; return { m: clean(m, w, w), w, h: w } }
+function prep(s) {
+  if (!s) return null; const { m, w, h } = s; let x0 = w, y0 = h, x1 = -1, y1 = -1, t = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) { t++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  if (t < 40) return null;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = .84 * N / Math.max(bw, bh), cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2, n = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let c = 0; for (const oy of [.25, .75]) for (const oX of [.25, .75]) { const sx = Math.floor(cx + (x + oX - N / 2) / k), sy = Math.floor(cy + (y + oy - N / 2) / k); if (sx >= 0 && sy >= 0 && sx < w && sy < h && m[sy * w + sx]) c++ } n[y * N + x] = c >= 2 ? 1 : 0 }
+  let A = 0, P = 0, gxs = 0, gys = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (!n[i]) continue; A++; gxs += x; gys += y; if (x == 0 || y == 0 || x == N - 1 || y == N - 1 || !n[i - 1] || !n[i + 1] || !n[i - N] || !n[i + N]) P++ }
+  return { n, A, ar: bw / bh, wd: 2 * A / Math.max(1, P), gx: gxs / A / N - .5, gy: gys / A / N - .5, fs: Math.max(bw, bh) / Math.max(w, h), fx: cx / w - .5, fy: cy / h - .5, toN: p => ({ x: (p.x - cx) * k + N / 2, y: (p.y - cy) * k + N / 2 }), k };
+}
+function dt(m) { const d = new Float32Array(N * N), D = 1.4142; for (let i = 0; i < N * N; i++) d[i] = m[i] ? 0 : 1e6; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; let v = d[i]; if (x > 0) v = Math.min(v, d[i - 1] + 1); if (y > 0) { v = Math.min(v, d[i - N] + 1); if (x > 0) v = Math.min(v, d[i - N - 1] + D); if (x < N - 1) v = Math.min(v, d[i - N + 1] + D) } d[i] = v } for (let y = N - 1; y >= 0; y--) for (let x = N - 1; x >= 0; x--) { const i = y * N + x; let v = d[i]; if (x < N - 1) v = Math.min(v, d[i + 1] + 1); if (y < N - 1) { v = Math.min(v, d[i + N] + 1); if (x < N - 1) v = Math.min(v, d[i + N + 1] + D); if (x > 0) v = Math.min(v, d[i + N - 1] + D) } d[i] = v } return d }
+function rotate(m, deg) { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), h = N / 2, o = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = x + .5 - h, dy = y + .5 - h, sx = Math.floor(c * dx + s * dy + h), sy = Math.floor(-s * dx + c * dy + h); if (sx >= 0 && sy >= 0 && sx < N && sy < N) o[y * N + x] = m[sy * N + sx] } return o }
+function fsc(U, M, dU, dM, r) { let u = 0, ui = 0, m = 0, mi = 0; for (let i = 0; i < N * N; i++) { if (U[i]) { u++; if (dM[i] <= r) ui++ } if (M[i]) { m++; if (dU[i] <= r) mi++ } } const P = ui / Math.max(1, u), R = mi / Math.max(1, m); return P + R ? 2 * P * R / (P + R) : 0 }
+const loc = AN.loc;
+function dir(dx, dy) { const L = Math.hypot(dx, dy); let s = ''; if (Math.abs(dx) > L * .38) s += dx > 0 ? '右' : '左'; if (Math.abs(dy) > L * .38) s += dy > 0 ? '下' : '上'; return s }
+
+/* ---------- 解析 ---------- */
+function analyze() {
+  const mSide = S.mKind === 'font' ? (S.mSrc && fromCanvas(S.mSrc)) : (S.mPhoto && { m: S.mPhoto.m, w: S.mPhoto.w, h: S.mPhoto.h });
+  const uSide = S.uKind === 'pad' ? fromPad() : (S.uPhoto && { m: S.uPhoto.m, w: S.uPhoto.w, h: S.uPhoto.h });
+  const M = prep(mSide), U = prep(uSide), framed = S.mKind === 'font' && S.uKind === 'pad';
+  if (!M || !U) { S.last = { M, U, empty: true }; show(); return }
+  /* 字形 */
+  const r = 6, dM = dt(M.n), dU = dt(U.n), F0 = fsc(U.n, M.n, dU, dM, r); let best = { a: 0, f: F0 };
+  for (let a = -12; a <= 12; a += 1.5) { if (!a) continue; const R = rotate(U.n, a), f = fsc(R, M.n, dt(R), dM, r); if (f > best.f) best = { a, f } }
+  const miss = new Uint8Array(N * N), ext = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) { miss[i] = M.n[i] && dU[i] > r ? 1 : 0; ext[i] = U.n[i] && dM[i] > r ? 1 : 0 }
+  const min = N * N * .0022;
+  const comps = (mask, dist) => { const L = label(mask, N, N), sum = new Float64Array(L.comps.length + 1); for (let i = 0; i < N * N; i++) if (L.lab[i]) sum[L.lab[i]] += dist[i]; return L.comps.filter(c => c.a >= min).map(c => ({ ...c, md: sum[c.id] / c.a })).sort((a, b) => b.a - a.a) };
+  const mc = comps(miss, dU), ec = comps(ext, dM), F = [];
+  if (Math.abs(best.a) >= 3 && best.f - F0 > .015) F.push(best.a > 0 ? { t: '全体が左に傾き、右上がりが強すぎます', s: `約${Math.abs(best.a)}°。横画の右上がりは5〜6°程度に、縦画はまっすぐ立てましょう`, v: Math.abs(best.a) / 4 } : { t: '全体が右に傾いています（右下がり気味）', s: `約${Math.abs(best.a)}°。横画はわずかに右上がりに、縦画は垂直に`, v: Math.abs(best.a) / 4 });
+  const q = U.ar / M.ar;
+  if (q > 1.1) F.push({ t: 'お手本より横長です（概形のちがい）', s: `横幅が約${pct(q - 1)}%広め。字の外形（概形）をお手本に合わせ、左右に張りすぎた画を控えましょう`, v: (q - 1) * 4 });
+  else if (q < .91) F.push({ t: 'お手本より縦長です（概形のちがい）', s: `横幅が約${pct(1 - q)}%狭め。横画をのびやかに、懐を広くとりましょう`, v: (1 / q - 1) * 4 });
+  const wr = U.wd / M.wd;
+  if (wr > 1.15) F.push({ t: '線が全体に太めです', s: `約${pct(wr - 1)}%太い。穂先を立て、送筆では筆圧を少し抜きましょう`, v: (wr - 1) * 3 });
+  else if (wr < .87) F.push({ t: '線が全体に細めです', s: `約${pct(1 - wr)}%細い。もう少し筆を沈め、穂の腹まで使いましょう`, v: (1 / wr - 1) * 3 });
+  const dgx = U.gx - M.gx, dgy = U.gy - M.gy;
+  if (Math.abs(dgx) > .03) F.push({ t: `重心が${dgx > 0 ? '右' : '左'}に寄っています`, s: `${dgx > 0 ? '左' : '右'}側の画をしっかり書き、左右のつり合いを`, v: Math.abs(dgx) * 14 });
+  if (Math.abs(dgy) > .03) F.push({ t: `重心が${dgy > 0 ? '下' : '上'}に寄っています`, s: dgy > 0 ? '上の部分をもう少し大きく、堂々と' : '下の部分に重みを持たせ、安定させましょう', v: Math.abs(dgy) * 14 });
+  if (framed) {
+    const fr = U.fs / M.fs;
+    if (fr > 1.12) F.push({ t: '紙面に対して字が大きすぎます', s: `お手本より約${pct(fr - 1)}%大きい。余白も字の一部です`, v: (fr - 1) * 3 });
+    else if (fr < .88) F.push({ t: '紙面に対して字が小さいです', s: `お手本より約${pct(1 - fr)}%小さい。紙いっぱいを使うつもりで`, v: (1 / fr - 1) * 3 });
+    const ex = U.fx - M.fx, ey = U.fy - M.fy;
+    if (Math.hypot(ex, ey) > .05) F.push({ t: `字が紙面の${dir(ex, ey)}に寄っています`, s: '書き始めの位置（第一画）を確かめましょう', v: Math.hypot(ex, ey) * 8 });
+  }
+  F.forEach(f => f.k = '字形');
+  const used = new Set();
+  for (const m of mc) {
+    let pe = null, pd = 1e9;
+    for (const e of ec) { if (used.has(e)) continue; const d = Math.hypot(e.cx - m.cx, e.cy - m.cy), ra = e.a / m.a; if (d < N * .2 && ra > .33 && ra < 3 && d < pd) { pe = e; pd = d } }
+    if (pe && m.md > r * 1.8) { used.add(pe); F.push({ k: '字形', t: `${loc(m.cx, m.cy)}の点画の位置がずれています`, s: `もう少し${dir(m.cx - pe.cx, m.cy - pe.cy)}へ（字の大きさの約${pct(pd / (N * .84))}%）`, v: .6 + (m.a + pe.a) / 900, x: m.cx, y: m.cy, arrow: { x0: pe.cx, y0: pe.cy } }); continue }
+    F.push(m.md < r * 2.2 ? { k: '字形', t: `${loc(m.cx, m.cy)}の点画が短い・細い`, s: '筆をしっかり送り、お手本の長さと太さまで届かせましょう', v: .5 + m.a / 900, x: m.cx, y: m.cy } : { k: '字形', t: `${loc(m.cx, m.cy)}の点画が足りません`, s: 'お手本にある点画が、この位置に見当たりません', v: .8 + m.a / 700, x: m.cx, y: m.cy });
+  }
+  for (const e of ec) { if (used.has(e)) continue; F.push(e.md < r * 2.2 ? { k: '字形', t: `${loc(e.cx, e.cy)}の点画が太い・長い`, s: '筆圧をゆるめるか、止めを早めにしましょう', v: .5 + e.a / 900, x: e.cx, y: e.cy } : { k: '字形', t: `${loc(e.cx, e.cy)}に余分な墨があります`, s: 'お手本にない位置に墨が乗っています', v: .7 + e.a / 700, x: e.cx, y: e.cy }) }
+  const shapeScore = Math.round(100 * F0 ** 1.3);
+  /* 疎密・筆遣い・気脈 */
+  const SD = AN.sparseDense(M, U), BI = AN.brushFromImage(M, U);
+  let BS = null, KM = null;
+  const live = S.uKind === 'pad' && !S.sample && S.strokes.length;
+  if (live) { BS = AN.brushFromStrokes(S.strokes, U.toN, BI.mEnds); KM = AN.kimyaku(S.strokes, U.toN, gyosho()) }
+  // 写真同士・お手本との端の比べは、書いた記録があるときは記録を優先（重複を避ける）
+  const brushItems = live ? BS.items.concat(BI.items.filter(i => i.k === '線質')) : BI.items;
+  const brushScore = live ? Math.round((BS.score * 2 + BI.score) / 3) : BI.score;
+  const all = [...F, ...SD.items, ...brushItems, ...(KM ? KM.items : [])];
+  // 重み：行書は気脈・筆遣いを重く
+  const wts = gyosho() ? { 字形: .25, 疎密: .2, 筆遣い: .3, 気脈: .25 } : { 字形: .35, 疎密: .3, 筆遣い: .35, 気脈: 0 };
+  const sc = { 字形: shapeScore, 疎密: SD.score, 筆遣い: brushScore, 気脈: KM && KM.score != null ? KM.score : null };
+  let tw = 0, ts = 0; for (const k in wts) if (sc[k] != null && wts[k]) { tw += wts[k]; ts += wts[k] * sc[k] }
+  // カテゴリ間の重み付けで並べる（字形ばかりにならないように）
+  const boost = { 字形: 1, 疎密: 1.35, 筆遣い: 1.35, 線質: 1.1, 気脈: gyosho() ? 1.5 : .8 };
+  all.forEach(i => i.p = i.v * (boost[i.k] || 1));
+  all.sort((a, b) => b.p - a.p);
+  const top = all.slice(0, 9); let no = 0; top.forEach(i => { if (i.x != null) i.no = ++no });
+  S.last = { M, U, miss, ext, items: top, rest: all.length - top.length, score: Math.round(ts / tw), sc, tilt: best.a, SD, BI, BS, KM, live };
+  show();
+}
+let timer = 0; function schedule() { clearTimeout(timer); timer = setTimeout(analyze, 280) }
+$('again').onclick = analyze;
+
+/* ---------- 表示 ---------- */
+const CAT = { 字形: 'l1', 疎密: '', 筆遣い: '', 線質: 'l2', 気脈: '' };
+function show() {
+  const a = S.last; drawOverlay();
+  if (a.empty) { $('sc').textContent = '--'; $('grade').textContent = ''; $('subScores').innerHTML = ''; $('summary').textContent = !a.M ? 'お手本の字が見つかりません。' : 'まだあなたの字がありません。上の紙に書くか、写真を読み込んでください。'; $('issues').innerHTML = ''; $('brushBox').innerHTML = ''; $('densBox').innerHTML = ''; return }
+  $('sc').textContent = a.score;
+  $('grade').textContent = a.score >= 90 ? '大変よい' : a.score >= 75 ? 'よい' : a.score >= 60 ? 'もう一息' : '練習あるのみ';
+  $('subScores').innerHTML = Object.entries(a.sc).filter(([k, v]) => v != null && (k !== '気脈' || a.live)).map(([k, v]) => `<span>${k}<b>${v}</b></span>`).join('');
+  const cats = [...new Set(a.items.map(i => i.k))];
+  $('summary').textContent = a.items.length ? `直したいところ：${cats.join('・')}。まず「${a.items[0].t}」から。` : 'お手本とよく合っています。次は線の抑揚と筆の勢いを意識しましょう。';
+  $('issues').innerHTML = a.items.map(i => `<li><div class="no${i.no ? '' : ' g'}">${i.no || '全'}</div><div><b><span class="cat ${CAT[i.k] ?? ''}">${esc(i.k)}</span>${esc(i.t)}</b><span>${esc(i.s)}</span></div></li>`).join('') + (a.rest > 0 ? `<li class="more"><div></div><div><span>ほかに細かな指摘が${a.rest}件あります。上から順に直すと効果的です。</span></div></li>` : '');
+  renderDens(a); renderBrush(a);
+}
+/* 疎密：3×3 の白の広さ（お手本比） */
+function renderDens(a) {
+  const g = a.SD.grid; if (!g) { $('densBox').innerHTML = ''; return }
+  const cell = x => { const r = x.r, bg = r < .72 ? `rgba(212,54,26,${Math.min(.85, (1 - r) * 1.6)})` : r > 1.45 ? `rgba(36,87,166,${Math.min(.8, (r - 1) * .7)})` : 'transparent', col = (r < .7 || r > 1.5) ? '#fff' : 'inherit'; return `<i style="background:${bg};color:${col}" title="白の広さ お手本比 ${Math.round(r * 100)}%">${r < .72 ? '密' : r > 1.45 ? '疎' : ''}</i>` };
+  $('densBox').innerHTML = `<div class="dens"><figure><div class="mini" style="grid-template-columns:repeat(3,1fr)">${g.map(cell).join('')}</div><figcaption>字を3×3に分けた白の広さ（お手本比）。朱＝詰まり、藍＝空きすぎ</figcaption></figure>
+    <div>${(a.SD.good || []).map(t => `<p class="note" style="color:var(--ok)">○ ${esc(t)}</p>`).join('')}${a.SD.items.length ? '' : '<p class="note">疎密のつり合いはお手本に近いです。</p>'}</div></div>`;
+}
+/* 筆遣い：画ごとの起筆・送筆・終筆 */
+function renderBrush(a) {
+  if (!a.live) { $('brushBox').innerHTML = `<p class="note">画面に書くと、画ごとの起筆・送筆・終筆と画のつながり（気脈）まで見ます。写真のときは、線の端の形（とめ・はらい・打ち込み）をお手本と比べています（一致${a.BI.ok}か所／ちがい${a.BI.bad}か所）。</p>`; return }
+  const rows = a.BS.per.map((r, i) => {
+    const t = a.KM.tr.find(x => x.i === i + 1);
+    const want = r.want && ((r.want === 'とめ' && (r.end === 'はらい' || r.end === '抜け')) || (r.want !== 'とめ' && r.end === 'とめ'));
+    return `<tr><td>第${r.n}画</td><td><span class="tag ${r.start === '打ち込み' ? 'good' : 'bad'}">${esc(r.start)}</span></td><td><span class="tag ${r.mid === '安定' ? 'good' : r.mid === '—' ? '' : 'bad'}">${esc(r.mid)}</span></td><td><span class="tag ${want ? 'bad' : ''}">${esc(r.end)}</span>${r.want ? `<small class="note"> お手本：${esc(r.want)}</small>` : ''}</td><td>${t ? `<span class="tag ${t.ok ? 'good' : 'bad'}">${t.ok ? '続いている' : '切れている'}</span><small class="note"> ${(t.gap / 1000).toFixed(1)}秒</small>` : ''}</td></tr>`;
+  }).join('');
+  $('brushBox').innerHTML = `<div class="tbl"><table class="stack"><thead><tr><th>画</th><th>起筆</th><th>送筆</th><th>終筆</th><th>次の画へ（気脈）</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="note">気脈${a.KM.score != null ? `：${a.KM.score}点（${gyosho() ? '行書として評価' : '楷書なので参考'}）` : ''}。重ね合わせ図の「運筆」で、筆の通り道を確かめられます。</p>`;
+}
+function drawOverlay() {
+  const a = S.last; paper(ox, OW); if (!a || !a.M && !a.U) return;
+  const v = S.view, k = OW / N;
+  if (v === 'flow') return drawFlow(a);
+  const t = mk(N), c = t.getContext('2d'), im = c.createImageData(N, N), d = im.data;
+  const set = (i, h, al) => { d[i * 4] = parseInt(h.slice(1, 3), 16); d[i * 4 + 1] = parseInt(h.slice(3, 5), 16); d[i * 4 + 2] = parseInt(h.slice(5, 7), 16); d[i * 4 + 3] = al };
+  const M = a.M && a.M.n, U = a.U && a.U.n;
+  for (let i = 0; i < N * N; i++) {
+    const m = M && M[i], u = U && U[i];
+    if (v === 'model') { if (m) set(i, SUMI, 255); continue }
+    if (v === 'user' || v === 'dens') { if (u) set(i, SUMI, 255); continue }
+    if (a.empty) { if (m) set(i, '#c9c3b8', 255); continue }
+    if (v === 'diff') { if (a.miss[i]) set(i, '#e0401f', 255); else if (a.ext[i]) set(i, '#2457a6', 255); else if (m || u) set(i, '#ddd7cc', 255); continue }
+    if (m && u) set(i, SUMI, 255); else if (u) set(i, a.ext[i] ? '#2457a6' : '#6d6a62', a.ext[i] ? 235 : 200); else if (m) set(i, a.miss[i] ? '#e0401f' : '#f0b3a3', a.miss[i] ? 215 : 200);
+  }
+  c.putImageData(im, 0, 0); ox.imageSmoothingEnabled = true; ox.drawImage(t, 0, 0, OW, OW);
+  if (a.empty || v === 'model' || v === 'user') return;
+  if (v === 'dens') return drawDens(a);
+  marks(a);
+}
+function marks(a) {
+  const k = OW / N; ox.lineWidth = 4; ox.strokeStyle = '#d4361a'; ox.fillStyle = '#d4361a';
+  for (const l of a.items) {
+    if (l.no == null) continue; const x = l.x * k, y = l.y * k, rad = 34;
+    if (l.arrow) { const sx = l.arrow.x0 * k, sy = l.arrow.y0 * k, an = Math.atan2(y - sy, x - sx); ox.beginPath(); ox.moveTo(sx, sy); ox.lineTo(x, y); ox.stroke(); ox.beginPath(); ox.moveTo(x, y); ox.lineTo(x - 18 * Math.cos(an - .45), y - 18 * Math.sin(an - .45)); ox.lineTo(x - 18 * Math.cos(an + .45), y - 18 * Math.sin(an + .45)); ox.closePath(); ox.fill() }
+    else { ox.save(); if (l.k === '疎密') ox.setLineDash([10, 7]); ox.beginPath(); ox.ellipse(x, y, rad, rad * .85, -.2, 0, 7); ox.stroke(); ox.restore() }
+    const bx = Math.min(OW - 24, Math.max(24, x + rad * .75)), by = Math.min(OW - 24, Math.max(24, y - rad * .75));
+    ox.beginPath(); ox.arc(bx, by, 20, 0, 7); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 24px "Zen Kaku Gothic New",sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText(l.no, bx, by + 1); ox.fillStyle = '#d4361a';
+  }
+}
+function drawDens(a) {
+  const g = a.SD.grid; if (!g) return; let x0 = N, y0 = N, x1 = 0, y1 = 0; const U = a.U.n;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (U[y * N + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  const k = OW / N, cw = (x1 - x0 + 1) / 3 * k, ch = (y1 - y0 + 1) / 3 * k;
+  g.forEach((c, i) => { const r = c.r; if (r > .72 && r < 1.45) return; ox.fillStyle = r < .8 ? `rgba(212,54,26,${Math.min(.45, (1 - r) * .9)})` : `rgba(36,87,166,${Math.min(.4, (r - 1) * .35)})`; ox.fillRect(x0 * k + (i % 3) * cw, y0 * k + Math.floor(i / 3) * ch, cw, ch) });
+  ox.strokeStyle = 'rgba(0,0,0,.25)'; ox.lineWidth = 1; for (let i = 1; i < 3; i++) { ox.beginPath(); ox.moveTo(x0 * k + i * cw, y0 * k); ox.lineTo(x0 * k + i * cw, y1 * k); ox.moveTo(x0 * k, y0 * k + i * ch); ox.lineTo(x1 * k, y0 * k + i * ch); ox.stroke() }
+}
+/* 運筆：画の順番・起筆の点・終筆の形・空中の通り道 */
+function drawFlow(a) {
+  if (!a.live) { hint(ox, OW, '画面に書いたときに表示します'); return }
+  const k = OW / N, T = p => { const q = a.U.toN(p); return { x: q.x * k, y: q.y * k } };
+  ox.lineCap = 'round'; ox.lineJoin = 'round';
+  S.strokes.forEach(s => { ox.strokeStyle = 'rgba(20,19,15,.5)'; ox.beginPath(); s.pts.forEach((p, i) => { const q = T(p); ox.lineWidth = Math.max(2, p.w * a.U.k * k * .9); i ? ox.lineTo(q.x, q.y) : ox.moveTo(q.x, q.y) }); ox.stroke() });
+  // 空中の筆（気脈）
+  for (const t of a.KM.tr) { const A = { x: t.a.x * k, y: t.a.y * k }, B = { x: t.b.x * k, y: t.b.y * k }; ox.save(); ox.setLineDash([8, 8]); ox.lineWidth = 3; ox.strokeStyle = t.ok ? '#2f9a5a' : '#d4361a'; ox.beginPath(); ox.moveTo(A.x, A.y); const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 - 30; ox.quadraticCurveTo(mx, my, B.x, B.y); ox.stroke(); ox.restore() }
+  // 画番号と終筆
+  a.BS.per.forEach((r, i) => {
+    const s = S.strokes[i], p0 = T(s.pts[0]), p1 = T(s.pts[s.pts.length - 1]);
+    ox.fillStyle = '#2457a6'; ox.beginPath(); ox.arc(p0.x, p0.y, 15, 0, 7); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 17px "Zen Kaku Gothic New",sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText(r.n, p0.x, p0.y + 1);
+    if (!r.dot) { ox.fillStyle = '#14130f'; ox.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ox.fillText(r.end, Math.min(OW - 30, Math.max(30, p1.x + 22)), Math.min(OW - 14, Math.max(14, p1.y + 18))) }
+  });
+}
+for (const b of $('vMode').querySelectorAll('button')) b.onclick = () => { S.view = b.dataset.v; for (const x of $('vMode').querySelectorAll('button')) x.classList.toggle('on', x === b); drawOverlay() };
+
+/* ---------- AI講評 ---------- */
+const { S: J } = SH.AI;
+const SCHEMA = J.obj({
+  summary: J.str('総評（2〜3文。何ができていて、何が一番の課題か）'),
+  scores: J.obj({ 字形: J.int('字形の評価', 0, 100), 疎密: J.int('疎密の評価', 0, 100), 筆遣い: J.int('筆遣い・線質の評価', 0, 100), 気脈: J.int('気脈（行書でなければ流れ・リズム）の評価', 0, 100) }),
+  priorities: J.arr(J.obj({ category: J.en(['字形', '疎密', '筆遣い', '線質', '気脈', '筆順']), where: J.str('どの画・どの部分か（例：第3画の終筆、右下のはらい）'), problem: J.str('何が問題か'), fix: J.str('どう書けばよいか（筆の角度・速さ・止め方など具体的に）') }), '優先して直すこと（大事な順に3〜5個）'),
+  good: J.arr(J.str('良い所'), '良い所（1〜3個）'),
+  practice: J.arr(J.str('練習法'), '次の練習でやること（具体的な練習メニュー2〜3個）'),
+});
+const aiRun = SH.AI.runner($('aiGo'), $('aiStop'), $('aiStatus'));
+$('aiGo').onclick = () => aiRun(async signal => {
+  const a = S.last; if (!a || a.empty) throw { code: 'x', message: 'まだ字がありません' };
+  const imgs = [], desc = [];
+  const mSrc = S.mKind === 'font' ? S.mSrc : S.mPhoto?.canvas; if (mSrc) { imgs.push(await toBlob(mSrc)); desc.push(`${imgs.length}枚目：お手本`) }
+  if (S.uKind === 'pad') { const c = mk(W); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.drawImage(uCv, 0, 0); imgs.push(await toBlob(c)); desc.push(`${imgs.length}枚目：生徒の字（画面に筆で書いたもの）`) }
+  else if (S.uPhoto) { imgs.push(await toBlob(S.uPhoto.canvas)); desc.push(`${imgs.length}枚目：生徒の字（半紙の写真）`) }
+  if (a.live) { const f = mk(OW); const save = S.view; S.view = 'flow'; drawOverlay(); f.getContext('2d').drawImage(oCv, 0, 0); S.view = save; drawOverlay(); imgs.push(await toBlob(f)); desc.push(`${imgs.length}枚目：運筆の記録（青丸の数字＝書いた順と起筆の位置、文字＝終筆の判定、点線＝画から画への空中の筆の動き。緑は流れが続き、赤は切れている）`) }
+  const facts = a.items.map(i => `・[${i.k}] ${i.t}：${i.s}`).join('\n');
+  const strokes = a.live ? a.BS.per.map(r => `第${r.n}画：起筆=${r.start}、送筆=${r.mid}、終筆=${r.end}${r.want ? `（お手本の同じ端は${r.want}）` : ''}`).join('\n') + '\n' + a.KM.tr.map(t => `第${t.i}画→第${t.i + 1}画：間${(t.gap / 1000).toFixed(1)}秒、終筆の向きと次の起筆の方向のずれ${Math.round(t.ang)}°`).join('\n') : '（写真のため運筆の記録はありません）';
+  const task = `書道の一字添削をしてください。
+課題の字：「${S.mKind === 'font' ? chOf() : '（お手本の写真を参照）'}」　書体：${gyosho() ? '行書' : '楷書'}　生徒の学年：${$('sGrade').value}
+画像：${desc.join('／')}
+アプリの計測結果（参考。画像を見て正しいか確かめ、違えば画像を優先）：
+${facts || '（大きなずれは検出されていません）'}
+運筆の記録：
+${strokes}
+形の一致だけでなく、疎密・筆遣い（起筆・送筆・終筆、とめ・はね・はらい）・線質${gyosho() ? '・気脈（筆脈・連綿・緩急）' : '・筆順'}まで、書道の先生として見てください。筆順が違う画があれば筆順として指摘してください。`;
+  const r = await SH.AI.json(task, imgs, SCHEMA, { signal });
+  S.ai = r; renderAI(r); return r;
+});
+function renderAI(r) {
+  const li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
+  $('aiOut').innerHTML = `<p class="lead">${esc(r.summary)}</p>
+  <div class="sub">${Object.entries(r.scores || {}).map(([k, v]) => `<span>${esc(k)}<b>${esc(v)}</b></span>`).join('')}</div>
+  <h4>優先して直すこと</h4><ol class="issues">${(r.priorities || []).map((p, i) => `<li><div class="no">${i + 1}</div><div><b><span class="cat">${esc(p.category)}</span>${esc(p.where)}：${esc(p.problem)}</b><span>${esc(p.fix)}</span></div></li>`).join('')}</ol>
+  <h4>良い所</h4><ul>${li(r.good)}</ul><h4>次の練習</h4><ul>${li(r.practice)}</ul>`;
+}
+addEventListener('sh:ai', () => { $('aiGo').hidden = !SH.AI.mode() });
+
+/* ---------- 記録 ---------- */
+const KEY = 'shodo-hist-v1';
+const load = () => LS.get(KEY, []);
+function hist() {
+  const h = load();
+  $('hist').innerHTML = h.length ? h.slice(0, 12).map(x => { const d = new Date(x.t); return `<div class="hr"><span class="c">${esc(x.c)}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, +x.s || 0))}%"></i></div><span class="s">${esc(x.s)}点</span><span class="d">${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span></div>` }).join('')
+    : '<p class="note">「この結果を記録」を押すと、ここに点数の移り変わりが並びます（このブラウザにだけ保存されます）。</p>';
+}
+$('save').onclick = () => { const a = S.last; if (!a || a.empty) return; const h = load(); h.unshift({ c: S.mKind === 'font' ? chOf() : '写', s: a.score, sc: a.sc, t: Date.now() }); LS.set(KEY, h.slice(0, 200)); hist(); $('save').textContent = '記録しました'; setTimeout(() => $('save').textContent = 'この結果を記録', 1500) };
+
+/* ---------- 起動 ---------- */
+async function start() {
+  drawGuide(); paper(mx, W); redraw(); hist();
+  await renderFont();
+  try { await document.fonts.load('400 100px "Yuji Boku"', '永') } catch (e) { }
+  if (!S.strokes.length) {
+    S.base = await glyphCanvas('永', 'Yuji Boku', { dx: 22, dy: 14, rot: -6, sx: 1.1, sy: .95, fill: .7 });
+    const x = S.base.getContext('2d'), im = x.getImageData(0, 0, W, W), d = im.data; for (let i = 0; i < d.length; i += 4) { const g = d[i]; d[i] = d[i + 1] = d[i + 2] = 20; d[i + 3] = 255 - g } x.putImageData(im, 0, 0);
+    S.sample = true; redraw();
+  }
+  analyze();
+}
+start();
+}
