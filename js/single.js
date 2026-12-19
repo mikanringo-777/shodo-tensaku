@@ -1,7 +1,7 @@
 /* 一字添削 */
 {
 const { $, mk, esc, pct, loadImage, photoSet, applyThr, photoMsg, label, clean, toBlob, LS, gradeOpts } = SH;
-const N = AN.N, W = 600, OW = 720, PAPER = '#fffdf8', SUMI = '#14130f';
+const N = AN.N, W = 600, OW = 720, PAPER = '#FFFFFF', SUMI = '#1A1C20';
 const mCv = $('mCv'), uCv = $('uCv'), gCv = $('gCv'), uPh = $('uPh'), oCv = $('oCv');
 const mx = mCv.getContext('2d'), ux = uCv.getContext('2d', { willReadFrequently: true }), gx = gCv.getContext('2d'), px = uPh.getContext('2d'), ox = oCv.getContext('2d');
 const S = { mKind: 'font', mSrc: null, mPhoto: null, uKind: 'pad', uPhoto: null, strokes: [], base: null, sample: false, view: 'both', last: null, ai: null };
@@ -11,7 +11,7 @@ $('sGrade').innerHTML = gradeOpts(LS.get('shodo-grade', '小5'));
 $('sGrade').onchange = () => LS.set('shodo-grade', $('sGrade').value);
 
 /* ---------- 描画 ---------- */
-function grid(c, s) { c.save(); c.strokeStyle = 'rgba(212,54,26,.25)'; c.lineWidth = s / 300; c.setLineDash([s / 60, s / 60]); c.beginPath(); c.moveTo(s / 2, 0); c.lineTo(s / 2, s); c.moveTo(0, s / 2); c.lineTo(s, s / 2); c.stroke(); c.restore() }
+function grid(c, s) { c.save(); c.strokeStyle = 'rgba(217,56,30,.25)'; c.lineWidth = s / 300; c.setLineDash([s / 60, s / 60]); c.beginPath(); c.moveTo(s / 2, 0); c.lineTo(s / 2, s); c.moveTo(0, s / 2); c.lineTo(s, s / 2); c.stroke(); c.restore() }
 function paper(c, s) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = PAPER; c.fillRect(0, 0, s, s); grid(c, s) }
 function fit(c, src, s) { const k = Math.min(s / src.width, s / src.height), w = src.width * k, h = src.height * k; c.drawImage(src, (s - w) / 2, (s - h) / 2, w, h) }
 function hint(c, s, t) { c.fillStyle = '#8a8478'; c.font = `${s / 22}px "Zen Kaku Gothic New",sans-serif`; c.textAlign = 'center'; c.fillText(t, s / 2, s / 2) }
@@ -201,7 +201,7 @@ function show() {
 /* 疎密：3×3 の白の広さ（お手本比） */
 function renderDens(a) {
   const g = a.SD.grid; if (!g) { $('densBox').innerHTML = ''; return }
-  const cell = x => { const r = x.r, bg = r < .72 ? `rgba(212,54,26,${Math.min(.85, (1 - r) * 1.6)})` : r > 1.45 ? `rgba(36,87,166,${Math.min(.8, (r - 1) * .7)})` : 'transparent', col = (r < .7 || r > 1.5) ? '#fff' : 'inherit'; return `<i style="background:${bg};color:${col}" title="白の広さ お手本比 ${Math.round(r * 100)}%">${r < .72 ? '密' : r > 1.45 ? '疎' : ''}</i>` };
+  const cell = x => { const r = x.r, bg = r < .72 ? `rgba(217,56,30,${Math.min(.85, (1 - r) * 1.6)})` : r > 1.45 ? `rgba(43,80,163,${Math.min(.8, (r - 1) * .7)})` : 'transparent', col = (r < .7 || r > 1.5) ? '#fff' : 'inherit'; return `<i style="background:${bg};color:${col}" title="白の広さ お手本比 ${Math.round(r * 100)}%">${r < .72 ? '密' : r > 1.45 ? '疎' : ''}</i>` };
   $('densBox').innerHTML = `<div class="dens"><figure><div class="mini" style="grid-template-columns:repeat(3,1fr)">${g.map(cell).join('')}</div><figcaption>字を3×3に分けた白の広さ（お手本比）。朱＝詰まり、藍＝空きすぎ</figcaption></figure>
     <div>${(a.SD.good || []).map(t => `<p class="note" style="color:var(--ok)">○ ${esc(t)}</p>`).join('')}${a.SD.items.length ? '' : '<p class="note">疎密のつり合いはお手本に近いです。</p>'}</div></div>`;
 }
@@ -228,8 +228,8 @@ function drawOverlay() {
     if (v === 'model') { if (m) set(i, SUMI, 255); continue }
     if (v === 'user' || v === 'dens') { if (u) set(i, SUMI, 255); continue }
     if (a.empty) { if (m) set(i, '#c9c3b8', 255); continue }
-    if (v === 'diff') { if (a.miss[i]) set(i, '#e0401f', 255); else if (a.ext[i]) set(i, '#2457a6', 255); else if (m || u) set(i, '#ddd7cc', 255); continue }
-    if (m && u) set(i, SUMI, 255); else if (u) set(i, a.ext[i] ? '#2457a6' : '#6d6a62', a.ext[i] ? 235 : 200); else if (m) set(i, a.miss[i] ? '#e0401f' : '#f0b3a3', a.miss[i] ? 215 : 200);
+    if (v === 'diff') { if (a.miss[i]) set(i, '#D9381E', 255); else if (a.ext[i]) set(i, '#2B50A3', 255); else if (m || u) set(i, '#ddd7cc', 255); continue }
+    if (m && u) set(i, SUMI, 255); else if (u) set(i, a.ext[i] ? '#2B50A3' : '#6d6a62', a.ext[i] ? 235 : 200); else if (m) set(i, a.miss[i] ? '#D9381E' : '#f0b3a3', a.miss[i] ? 215 : 200);
   }
   c.putImageData(im, 0, 0); ox.imageSmoothingEnabled = true; ox.drawImage(t, 0, 0, OW, OW);
   if (a.empty || v === 'model' || v === 'user') return;
@@ -237,20 +237,20 @@ function drawOverlay() {
   marks(a);
 }
 function marks(a) {
-  const k = OW / N; ox.lineWidth = 4; ox.strokeStyle = '#d4361a'; ox.fillStyle = '#d4361a';
+  const k = OW / N; ox.lineWidth = 4; ox.strokeStyle = '#D9381E'; ox.fillStyle = '#D9381E';
   for (const l of a.items) {
     if (l.no == null) continue; const x = l.x * k, y = l.y * k, rad = 34;
     if (l.arrow) { const sx = l.arrow.x0 * k, sy = l.arrow.y0 * k, an = Math.atan2(y - sy, x - sx); ox.beginPath(); ox.moveTo(sx, sy); ox.lineTo(x, y); ox.stroke(); ox.beginPath(); ox.moveTo(x, y); ox.lineTo(x - 18 * Math.cos(an - .45), y - 18 * Math.sin(an - .45)); ox.lineTo(x - 18 * Math.cos(an + .45), y - 18 * Math.sin(an + .45)); ox.closePath(); ox.fill() }
     else { ox.save(); if (l.k === '疎密') ox.setLineDash([10, 7]); ox.beginPath(); ox.ellipse(x, y, rad, rad * .85, -.2, 0, 7); ox.stroke(); ox.restore() }
     const bx = Math.min(OW - 24, Math.max(24, x + rad * .75)), by = Math.min(OW - 24, Math.max(24, y - rad * .75));
-    ox.beginPath(); ox.arc(bx, by, 20, 0, 7); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 24px "Zen Kaku Gothic New",sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText(l.no, bx, by + 1); ox.fillStyle = '#d4361a';
+    ox.beginPath(); ox.arc(bx, by, 20, 0, 7); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 24px "Zen Kaku Gothic New",sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText(l.no, bx, by + 1); ox.fillStyle = '#D9381E';
   }
 }
 function drawDens(a) {
   const g = a.SD.grid; if (!g) return; let x0 = N, y0 = N, x1 = 0, y1 = 0; const U = a.U.n;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (U[y * N + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
   const k = OW / N, cw = (x1 - x0 + 1) / 3 * k, ch = (y1 - y0 + 1) / 3 * k;
-  g.forEach((c, i) => { const r = c.r; if (r > .72 && r < 1.45) return; ox.fillStyle = r < .8 ? `rgba(212,54,26,${Math.min(.45, (1 - r) * .9)})` : `rgba(36,87,166,${Math.min(.4, (r - 1) * .35)})`; ox.fillRect(x0 * k + (i % 3) * cw, y0 * k + Math.floor(i / 3) * ch, cw, ch) });
+  g.forEach((c, i) => { const r = c.r; if (r > .72 && r < 1.45) return; ox.fillStyle = r < .8 ? `rgba(217,56,30,${Math.min(.45, (1 - r) * .9)})` : `rgba(43,80,163,${Math.min(.4, (r - 1) * .35)})`; ox.fillRect(x0 * k + (i % 3) * cw, y0 * k + Math.floor(i / 3) * ch, cw, ch) });
   ox.strokeStyle = 'rgba(0,0,0,.25)'; ox.lineWidth = 1; for (let i = 1; i < 3; i++) { ox.beginPath(); ox.moveTo(x0 * k + i * cw, y0 * k); ox.lineTo(x0 * k + i * cw, y1 * k); ox.moveTo(x0 * k, y0 * k + i * ch); ox.lineTo(x1 * k, y0 * k + i * ch); ox.stroke() }
 }
 /* 運筆：画の順番・起筆の点・終筆の形・空中の通り道 */
@@ -260,12 +260,12 @@ function drawFlow(a) {
   ox.lineCap = 'round'; ox.lineJoin = 'round';
   S.strokes.forEach(s => { ox.strokeStyle = 'rgba(20,19,15,.5)'; ox.beginPath(); s.pts.forEach((p, i) => { const q = T(p); ox.lineWidth = Math.max(2, p.w * a.U.k * k * .9); i ? ox.lineTo(q.x, q.y) : ox.moveTo(q.x, q.y) }); ox.stroke() });
   // 空中の筆（気脈）
-  for (const t of a.KM.tr) { const A = { x: t.a.x * k, y: t.a.y * k }, B = { x: t.b.x * k, y: t.b.y * k }; ox.save(); ox.setLineDash([8, 8]); ox.lineWidth = 3; ox.strokeStyle = t.ok ? '#2f9a5a' : '#d4361a'; ox.beginPath(); ox.moveTo(A.x, A.y); const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 - 30; ox.quadraticCurveTo(mx, my, B.x, B.y); ox.stroke(); ox.restore() }
+  for (const t of a.KM.tr) { const A = { x: t.a.x * k, y: t.a.y * k }, B = { x: t.b.x * k, y: t.b.y * k }; ox.save(); ox.setLineDash([8, 8]); ox.lineWidth = 3; ox.strokeStyle = t.ok ? '#2B7A57' : '#D9381E'; ox.beginPath(); ox.moveTo(A.x, A.y); const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 - 30; ox.quadraticCurveTo(mx, my, B.x, B.y); ox.stroke(); ox.restore() }
   // 画番号と終筆
   a.BS.per.forEach((r, i) => {
     const s = S.strokes[i], p0 = T(s.pts[0]), p1 = T(s.pts[s.pts.length - 1]);
-    ox.fillStyle = '#2457a6'; ox.beginPath(); ox.arc(p0.x, p0.y, 15, 0, 7); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 17px "Zen Kaku Gothic New",sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText(r.n, p0.x, p0.y + 1);
-    if (!r.dot) { ox.fillStyle = '#14130f'; ox.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ox.fillText(r.end, Math.min(OW - 30, Math.max(30, p1.x + 22)), Math.min(OW - 14, Math.max(14, p1.y + 18))) }
+    ox.fillStyle = '#2B50A3'; ox.beginPath(); ox.arc(p0.x, p0.y, 15, 0, 7); ox.fill(); ox.fillStyle = '#fff'; ox.font = '700 17px "Zen Kaku Gothic New",sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText(r.n, p0.x, p0.y + 1);
+    if (!r.dot) { ox.fillStyle = '#1A1C20'; ox.font = '700 15px "Zen Kaku Gothic New",sans-serif'; ox.fillText(r.end, Math.min(OW - 30, Math.max(30, p1.x + 22)), Math.min(OW - 14, Math.max(14, p1.y + 18))) }
   });
 }
 for (const b of $('vMode').querySelectorAll('button')) b.onclick = () => { S.view = b.dataset.v; for (const x of $('vMode').querySelectorAll('button')) x.classList.toggle('on', x === b); drawOverlay() };

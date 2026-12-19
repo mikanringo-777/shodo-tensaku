@@ -141,9 +141,29 @@ Object.assign(SH, { $, mk, esc, pct, otsu, loadImage, fromImage, gray, flatten, 
 const TABS = ['single', 'work', 'exhibit'];
 function showTab() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'single';
-  for (const k of TABS) { $('v-' + k).hidden = k !== t; const a = $('t-' + k); a.classList.toggle('on', k === t); a.setAttribute('aria-current', k === t ? 'page' : 'false') }
+  for (const k of TABS) { $('v-' + k).hidden = k !== t; for (const a of [$('t-' + k), $('b-' + k)]) if (a) { a.classList.toggle('on', k === t); a.setAttribute('aria-current', k === t ? 'page' : 'false') } }
   dispatchEvent(new CustomEvent('sh:tab', { detail: t }));
 }
-addEventListener('hashchange', showTab);
+addEventListener('hashchange', () => { showTab(); scrollTo(0, 0) });
+
+/* セグメントの選択状態を aria-pressed にも反映（.on と同期） */
+const syncPressed = b => { if (b.parentElement && b.parentElement.classList.contains('seg')) b.setAttribute('aria-pressed', b.classList.contains('on')) };
+document.querySelectorAll('.seg button').forEach(syncPressed);
+new MutationObserver(ms => { for (const m of ms) if (m.target.tagName === 'BUTTON') syncPressed(m.target) }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+/* 点数の朱の輪：点数の割合だけ描く */
+for (const id of ['sc', 'wSc']) {
+  const n = $(id); if (!n) continue;
+  const upd = () => { const v = parseFloat(n.textContent); n.parentElement.style.setProperty('--p', isFinite(v) ? Math.max(0, Math.min(100, v)) : 0) };
+  new MutationObserver(upd).observe(n, { childList: true, characterData: true, subtree: true }); upd();
+}
+
+/* 表示テーマ：自動→ライト→ダーク */
+{
+  const b = $('themeBtn'), names = { auto: '自動', light: 'ライト', dark: 'ダーク' };
+  const set = m => { if (m === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = m; if (b) b.setAttribute('aria-label', '表示テーマ：' + names[m]); try { localStorage.setItem('shodo-theme', m) } catch (e) { } };
+  let m = 'auto'; try { m = localStorage.getItem('shodo-theme') || 'auto' } catch (e) { } set(m);
+  if (b) b.onclick = () => { m = m === 'auto' ? 'light' : m === 'light' ? 'dark' : 'auto'; set(m) };
+}
 SH.showTab = showTab;
 }

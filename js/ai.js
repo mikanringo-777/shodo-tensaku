@@ -117,6 +117,27 @@ function runner(btn, stopBtn, status) {
   };
 }
 
-SH.AI = { S, json, mode, maxImages, runner, errText, init };
+/* ウェブで調べてJSONで答える（展覧会の名前から傾向を調べる） */
+async function research(task, schema, opt = {}) {
+  const m = mode(); if (!m) throw { code: 'no_ai', message: 'AIが設定されていません' };
+  const prompt = `${SYSTEM}\n\n${task}\n\nウェブで公式の要項・受賞作の公開ページ・講評を調べてから答えてください。確かめられた事実と、推測（傾向の見立て）をはっきり分け、事実には出典URLをつけてください。次の形のJSONだけで答えてください：\n${JSON.stringify(example(schema), null, 1)}`;
+  if (m === 'artifact') return sample.json(prompt, { webSearch: true, modelTier: 'complex', signal: opt.signal, cache: false });
+  const { default: Anthropic } = await import('https://esm.sh/@anthropic-ai/sdk@1.19.0');
+  const client = new Anthropic({ apiKey: LS.get(KEY, ''), dangerouslyAllowBrowser: true });
+  const stream = client.beta.messages.stream({
+    model: MODEL, max_tokens: 32000,
+    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    thinking: { type: 'adaptive' }, output_config: { effort: 'high' },
+    tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 8 }],
+    messages: [{ role: 'user', content: prompt }],
+  }, { signal: opt.signal });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === 'refusal') throw { code: 'refused', message: 'AIが回答を控えました' };
+  const t = msg.content.filter(c => c.type === 'text').map(c => c.text).join('');
+  const f = t.match(/```(?:json)?\s*([\s\S]*?)```/), body = f ? f[1] : t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);
+  try { return JSON.parse(body) } catch (e) { throw { code: 'invalid_json', message: '調べた結果の形が崩れました' } }
+}
+
+SH.AI = { S, json, research, mode, maxImages, runner, errText, init };
 init();
 }

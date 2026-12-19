@@ -501,5 +501,75 @@ AN.texture = function (g, m, w, h, thr) {
   }
   return { kasure: +(light / Math.max(1, ink)).toFixed(3), rough: +(rough / Math.max(1, edge)).toFixed(3) };
 };
+
+/* 墨量・線質（作品の写真から）
+   g: 明るさ（0=黒,255=紙）, m: 墨マスク, chars: 切り出した字（layoutの結果。縦書きならa=x,b=y） */
+AN.inkQuality = function (g, m, w, h, thr, lay) {
+  const V = lay ? lay.V : true;
+  // 1) 墨の濃さ：墨の部分の平均の暗さ（紙の白に対して）
+  let sum = 0, n = 0; const paper = [];
+  for (let i = 0; i < w * h; i += 7) if (!m[i]) paper.push(g[i]);
+  const P = median(paper) || 240;
+  for (let i = 0; i < w * h; i++) if (m[i]) { sum += g[i]; n++ }
+  const density = n ? 1 - (sum / n) / P : 0;
+  // 2) かすれ：線の中（墨の穴をふさいだ範囲）にある白っぽい部分
+  let eA = 0, eP = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!m[i]) continue; eA++; if (!m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w]) eP++ }
+  const wd = 2 * eA / Math.max(1, eP), R0 = Math.max(2, Math.min(8, Math.round(wd * .3))), close = new Uint8Array(w * h), dil = new Uint8Array(w * h);
+  const dilate = (src, out, rr) => { // 正方形の膨張（行→列の順に、累積和で）
+    const r = rr || R0, tmp = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) { let c = 0; for (let x = -r; x < w + r; x++) { const ad = x + r, rm = x - r - 1; if (ad < w && src[y * w + ad]) c++; if (rm >= 0 && src[y * w + rm]) c--; if (x >= 0 && x < w) tmp[y * w + x] = c > 0 ? 1 : 0 } }
+    for (let x = 0; x < w; x++) { let c = 0; for (let y = -r; y < h + r; y++) { const ad = y + r, rm = y - r - 1; if (ad < h && tmp[ad * w + x]) c++; if (rm >= 0 && tmp[rm * w + x]) c--; if (y >= 0 && y < h) out[y * w + x] = c > 0 ? 1 : 0 } }
+  };
+  dilate(m, dil); const inv = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) inv[i] = dil[i] ? 0 : 1;
+  const er = new Uint8Array(w * h); dilate(inv, er); for (let i = 0; i < w * h; i++) close[i] = er[i] ? 0 : 1;
+  let inside = 0, light = 0, edge = 0, halo = 0;
+  const kas = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) { if (!close[i] && !m[i]) continue; inside++; if (!m[i]) { light++; kas[i] = 1 } }
+  // 3) にじみ：墨の輪郭から2〜3px外の帯（輪郭のぼけを除く）が、紙より目立って暗い割合
+  const d1 = new Uint8Array(w * h), d3 = new Uint8Array(w * h); dilate(m, d1, 1); dilate(m, d3, 3);
+  const inkG = n ? sum / n : 0, hT = P - (P - inkG) * .22;
+  for (let i = 0; i < w * h; i++) { if (!d3[i] || d1[i] || close[i]) continue; edge++; if (g[i] < hT) halo++ }
+  const kasure = light / Math.max(1, inside), nijimi = halo / Math.max(1, edge);
+  // 4) 抑揚：細線上の線の太さのばらつき（縮小して計算）
+  const k = Math.min(1, 240 / Math.max(w, h)), sw = Math.max(8, Math.round(w * k)), sh = Math.max(8, Math.round(h * k));
+  const sm = new Uint8Array(N * N);
+  for (let y = 0; y < Math.min(N, sh); y++) for (let x = 0; x < Math.min(N, sw); x++) { const X = Math.floor(x / k), Y = Math.floor(y / k); sm[y * N + x] = m[Math.min(h - 1, Y) * w + Math.min(w - 1, X)] }
+  const sk = skeleton(sm), di = AN.dtIn(sm), ws = [];
+  for (let i = 0; i < N * N; i++) if (sk[i] && di[i] >= 1) ws.push(di[i]);
+  const yokuyo = cv(ws);
+  // 5) 潤渇の変化：字ごとのかすれと濃さのばらつき
+  const per = [];
+  if (lay) for (const c of lay.chars) {
+    let a = 0, l = 0, s2 = 0, n2 = 0;
+    const x0 = V ? c.a0 : c.b0, x1 = V ? c.a1 : c.b1, y0 = V ? c.b0 : c.a0, y1 = V ? c.b1 : c.a1;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (close[i] || m[i]) { a++; if (kas[i]) l++ } if (m[i]) { s2 += g[i]; n2++ } }
+    per.push({ kas: l / Math.max(1, a), den: n2 ? 1 - (s2 / n2) / P : 0 });
+  }
+  const junkatsu = per.length >= 2 ? Math.max(...per.map(p => p.kas)) - Math.min(...per.map(p => p.kas)) : 0;
+  return { density: +density.toFixed(3), kasure: +kasure.toFixed(3), nijimi: +nijimi.toFixed(3), yokuyo: +yokuyo.toFixed(3), junkatsu: +junkatsu.toFixed(3), per };
+};
+
+/* 展覧会の目安と比べて言葉にする（墨量・線質・構成の数値） */
+AN.compareTargets = function (met, tg, exName) {
+  const out = [], names = {
+    fill: ['字の大きさ（本文が紙面に占める割合）', '字が小さく、紙面が余っています', '字が大きすぎて窮屈です'],
+    stroke: ['線の太さ（字の大きさ比）', '線が細く、弱く見えます', '線が太すぎて、つぶれて見えます'],
+    ink: ['墨量（本文の範囲の墨の割合）', '墨量が少なく、紙面が白っぽく見えます', '墨量が多すぎて、重く暗く見えます'],
+    kasure: ['かすれ', 'かすれ（渇筆）が少なく、潤渇の変化がありません', 'かすれが多く、線が弱く見えます'],
+    nijimi: ['にじみ', 'にじみが少なく、墨の潤いが感じられません', 'にじみが多く、点画がつぶれています'],
+    yokuyo: ['抑揚（線の太さの変化）', '線が一本調子で、抑揚が足りません', '太細の差が大きすぎ、線が不安定です'],
+  };
+  for (const k in names) {
+    const v = met[k], t = tg[k]; if (v == null || !t) continue;
+    const [lo, hi] = t, nm = names[k];
+    const st = v < lo ? 'low' : v > hi ? 'high' : 'ok';
+    out.push({ key: k, label: nm[0], v, lo, hi, st, msg: st === 'ok' ? `${exName}の入賞作の範囲内です` : (st === 'low' ? nm[1] : nm[2]) });
+  }
+  if (tg.centerDev != null && met.centerDev != null) {
+    const st = met.centerDev > tg.centerDev ? 'high' : 'ok';
+    out.push({ key: 'centerDev', label: '中心線のずれ（字幅比）', v: met.centerDev, lo: 0, hi: tg.centerDev, st, msg: st === 'ok' ? '範囲内です' : `${exName}の目安より中心線がぶれています` });
+  }
+  return out;
+};
 }
 if (typeof module !== 'undefined') module.exports = AN;
