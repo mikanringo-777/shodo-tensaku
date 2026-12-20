@@ -143,6 +143,12 @@ input[type=checkbox]{accent-color:var(--ink);width:20px;height:20px}
 .stage .empty{display:grid;place-items:center;min-height:380px;color:#555A62;padding:var(--s5);text-align:center;font-size:var(--t-s);border:0;border-radius:0}
 .stage .empty::before{content:"作";font:400 72px/1 var(--f-kai);color:#C9CBC7;margin-bottom:var(--s3)}
 
+/* 重ね合わせの位置合わせ */
+.adj{margin-top:var(--s3)}
+.adj__btns{display:flex;flex-wrap:wrap;gap:6px}
+.adj__btns .btn{min-height:40px;padding:0 12px;font-size:var(--t-s)}
+.adj .note{margin-top:6px}
+
 /* 凡例 */
 .key{display:flex;gap:var(--s2) var(--s4);flex-wrap:wrap;font-size:var(--t-s);color:var(--ink-2);margin-top:var(--s3)}
 .key span{display:inline-flex;align-items:center;gap:6px}

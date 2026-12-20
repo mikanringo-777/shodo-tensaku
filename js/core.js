@@ -71,7 +71,13 @@ function clean(m, w, h, frac = .004) {
 /* 紙の端に触れる大きな黒い部分（机・影）を落とす */
 function dropBorder(m, w, h) {
   const { lab, comps } = label(m, w, h), bad = new Uint8Array(comps.length + 1);
-  for (const c of comps) { const touch = c.x0 <= 1 || c.y0 <= 1 || c.x1 >= w - 2 || c.y1 >= h - 2; if (touch && (c.x1 - c.x0 > w * .5 || c.y1 - c.y0 > h * .5)) bad[c.id] = 1 }
+  for (const c of comps) {
+    const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1, tb = c.y0 <= 2 || c.y1 >= h - 3, lr = c.x0 <= 2 || c.x1 >= w - 3;
+    if ((tb || lr) && (cw > w * .5 || ch > h * .5)) bad[c.id] = 1;
+    // 上下の端に触れる横に細長い墨（紙の端・下敷き・影）、左右の端に触れる縦に細長い墨
+    else if (tb && cw > w * .12 && cw > ch * 3.5) bad[c.id] = 1;
+    else if (lr && ch > h * .12 && ch > cw * 3.5) bad[c.id] = 1;
+  }
   for (let i = 0; i < w * h; i++) if (bad[lab[i]]) m[i] = 0; return m;
 }
 function binarize(g, w, h, thr, opt = {}) {

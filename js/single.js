@@ -4,7 +4,7 @@ const { $, mk, esc, pct, loadImage, photoSet, applyThr, photoMsg, label, clean, 
 const N = AN.N, W = 600, OW = 720, PAPER = '#FFFFFF', SUMI = '#1A1C20';
 const mCv = $('mCv'), uCv = $('uCv'), gCv = $('gCv'), uPh = $('uPh'), oCv = $('oCv');
 const mx = mCv.getContext('2d'), ux = uCv.getContext('2d', { willReadFrequently: true }), gx = gCv.getContext('2d'), px = uPh.getContext('2d'), ox = oCv.getContext('2d');
-const S = { mKind: 'font', mSrc: null, mPhoto: null, uKind: 'pad', uPhoto: null, strokes: [], base: null, sample: false, view: 'both', last: null, ai: null };
+const S = { mKind: 'font', mSrc: null, mPhoto: null, uKind: 'pad', uPhoto: null, strokes: [], base: null, sample: false, view: 'both', last: null, adj: { s: 1, dx: 0, dy: 0 }, align: null };
 const chOf = () => Array.from($('mChar').value.trim())[0] || '永';
 const gyosho = () => $('sStyle').value === 'gyosho';
 $('sGrade').innerHTML = gradeOpts(LS.get('shodo-grade', '小5'));
@@ -83,7 +83,7 @@ async function onFile(inp, side) {
   try {
     const ph = photoSet(await loadImage(f, 700), { flat: true }); $(side + 'Thr').value = ph.auto; applyThr(ph, ph.auto, { border: true });
     if (side === 'm') { S.mPhoto = ph; drawModel() } else { S.uPhoto = ph; drawUserPhoto() }
-    $(side + 'Msg').textContent = photoMsg(ph); schedule();
+    $(side + 'Msg').textContent = photoMsg(ph); S.adj = { s: 1, dx: 0, dy: 0 }; adjMsg(); schedule();
   } catch (e) { $(side + 'Msg').textContent = 'この画像は読み込めませんでした。JPEGかPNGでお試しください。' }
 }
 function drawUserPhoto() { paper(px, W); if (!S.uPhoto) { hint(px, W, '写真を選んでください'); return } px.globalCompositeOperation = 'multiply'; fit(px, S.uPhoto.src, W); px.globalCompositeOperation = 'source-over' }
@@ -120,12 +120,71 @@ function fsc(U, M, dU, dM, r) { let u = 0, ui = 0, m = 0, mi = 0; for (let i = 0
 const loc = AN.loc;
 function dir(dx, dy) { const L = Math.hypot(dx, dy); let s = ''; if (Math.abs(dx) > L * .38) s += dx > 0 ? '右' : '左'; if (Math.abs(dy) > L * .38) s += dy > 0 ? '下' : '上'; return s }
 
+/* ---------- 位置合わせ ---------- */
+// 手動：重ね合わせの図をドラッグして動かす。大きさはボタンで
+{
+  let d0 = null;
+  const pt = e => { const r = oCv.getBoundingClientRect(); return { x: (e.clientX - r.left) * N / r.width, y: (e.clientY - r.top) * N / r.height } };
+  oCv.style.touchAction = 'none'; oCv.style.cursor = 'grab';
+  oCv.addEventListener('pointerdown', e => { if (!S.last || S.last.empty) return; e.preventDefault(); oCv.setPointerCapture(e.pointerId); const p = pt(e); d0 = { p, dx: S.adj.dx, dy: S.adj.dy }; oCv.style.cursor = 'grabbing' });
+  oCv.addEventListener('pointermove', e => { if (!d0) return; const p = pt(e); S.adj.dx = d0.dx + p.x - d0.p.x; S.adj.dy = d0.dy + p.y - d0.p.y; preview(p.x - d0.p.x, p.y - d0.p.y) });
+  const up = () => { if (!d0) return; d0 = null; oCv.style.cursor = 'grab'; adjMsg(); analyze() };
+  oCv.addEventListener('pointerup', up); oCv.addEventListener('pointercancel', up);
+  $('adjBig').onclick = () => { S.adj.s = Math.min(1.6, S.adj.s * 1.04); adjMsg(); analyze() };
+  $('adjSmall').onclick = () => { S.adj.s = Math.max(.6, S.adj.s / 1.04); adjMsg(); analyze() };
+  $('adjReset').onclick = () => { S.adj = { s: 1, dx: 0, dy: 0 }; adjMsg(); analyze() };
+  for (const [id, x, y] of [['adjL', -2, 0], ['adjR', 2, 0], ['adjU', 0, -2], ['adjD', 0, 2]]) $(id).onclick = () => { S.adj.dx += x; S.adj.dy += y; adjMsg(); analyze() };
+}
+// ドラッグ中は、あなたの字だけをずらして見せる（解析は離したときに）
+function preview(mx, my) {
+  const a = S.last; if (!a || !a.U) return; const k = OW / N; paper(ox, OW);
+  const t = mk(N), c = t.getContext('2d'), im = c.createImageData(N, N), d = im.data;
+  for (let i = 0; i < N * N; i++) if (a.M && a.M.n[i]) { d[i * 4] = 240; d[i * 4 + 1] = 179; d[i * 4 + 2] = 163; d[i * 4 + 3] = 220 }
+  c.putImageData(im, 0, 0); ox.drawImage(t, 0, 0, OW, OW);
+  const u = mk(N), cu = u.getContext('2d'), iu = cu.createImageData(N, N), du = iu.data;
+  for (let i = 0; i < N * N; i++) if (a.U.n[i]) { du[i * 4] = 26; du[i * 4 + 1] = 28; du[i * 4 + 2] = 32; du[i * 4 + 3] = 170 }
+  cu.putImageData(iu, 0, 0); ox.drawImage(u, mx * k, my * k, OW, OW);
+}
+function adjMsg() {
+  const a = S.adj, on = a.s !== 1 || a.dx || a.dy;
+  $('adjMsg').textContent = on ? `手動で調整中：大きさ${Math.round(a.s * 100)}%・${a.dx >= 0 ? '右' : '左'}${Math.abs(Math.round(a.dx / N * 100))}%・${a.dy >= 0 ? '下' : '上'}${Math.abs(Math.round(a.dy / N * 100))}%` : '自動で位置を合わせています。ずれて見えるときは、図をドラッグして動かせます。';
+}
+
+// 墨の点を間引いて取り出す
+function samplePts(n, max = 1600) { let c = 0; for (let i = 0; i < N * N; i++) if (n[i]) c++; const st = Math.max(1, Math.ceil(c / max)), a = []; let j = 0; for (let i = 0; i < N * N; i++) if (n[i] && j++ % st === 0) a.push(i % N, (i - i % N) / N); return a }
+// U を (中心まわりに s 倍し、dx,dy 動かす) と M にどれだけ重なるか（両方向の近さ）
+function alignScore(pu, pm, dM, dU, s, dx, dy) {
+  const c = N / 2, look = (d, x, y) => { const X = Math.round(x), Y = Math.round(y); if (X < 0 || Y < 0 || X >= N || Y >= N) return 0; const v = d[Y * N + X]; return Math.exp(-(v * v) / 50) };
+  let a = 0, b = 0;
+  for (let i = 0; i < pu.length; i += 2) a += look(dM, c + s * (pu[i] + .5 - c) + dx, c + s * (pu[i + 1] + .5 - c) + dy);
+  for (let i = 0; i < pm.length; i += 2) b += look(dU, c + (pm[i] + .5 - c - dx) / s, c + (pm[i + 1] + .5 - c - dy) / s);
+  return (a / Math.max(1, pu.length / 2) + b / Math.max(1, pm.length / 2)) / 2;
+}
+function align(Mn, Un) {
+  const dM = dt(Mn), dU = dt(Un), pu = samplePts(Un), pm = samplePts(Mn), f = (s, x, y) => alignScore(pu, pm, dM, dU, s, x, y);
+  let b = { s: 1, dx: 0, dy: 0, f: f(1, 0, 0) }; const f0 = b.f;
+  for (let s = .82; s <= 1.181; s += .06) for (let x = -30; x <= 30; x += 6) for (let y = -30; y <= 30; y += 6) { const v = f(s, x, y); if (v > b.f) b = { s, dx: x, dy: y, f: v } }
+  const c0 = { ...b };
+  for (let s = c0.s - .04; s <= c0.s + .041; s += .02) for (let x = c0.dx - 4; x <= c0.dx + 4; x += 2) for (let y = c0.dy - 4; y <= c0.dy + 4; y += 2) { const v = f(s, x, y); if (v > b.f) b = { s, dx: x, dy: y, f: v } }
+  // ほとんど良くならないときは動かさない（形のちがいを位置合わせで消さないため）
+  return b.f - f0 < .01 ? { s: 1, dx: 0, dy: 0, f: f0, f0 } : { ...b, f0 };
+}
+function warpU(U, s, dx, dy) {
+  const c = N / 2, o = new Uint8Array(N * N), n = U.n;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const sx = Math.floor(c + (x + .5 - c - dx) / s), sy = Math.floor(c + (y + .5 - c - dy) / s); if (sx >= 0 && sy >= 0 && sx < N && sy < N) o[y * N + x] = n[sy * N + sx] }
+  const t0 = U.toN; U.n = o; let A = 0; for (let i = 0; i < N * N; i++) A += o[i]; U.A = A; U.toN = p => { const q = t0(p); return { x: c + s * (q.x - c) + dx, y: c + s * (q.y - c) + dy } }; U.k *= s;
+}
+
 /* ---------- 解析 ---------- */
 function analyze() {
   const mSide = S.mKind === 'font' ? (S.mSrc && fromCanvas(S.mSrc)) : (S.mPhoto && { m: S.mPhoto.m, w: S.mPhoto.w, h: S.mPhoto.h });
   const uSide = S.uKind === 'pad' ? fromPad() : (S.uPhoto && { m: S.uPhoto.m, w: S.uPhoto.w, h: S.uPhoto.h });
   const M = prep(mSide), U = prep(uSide), framed = S.mKind === 'font' && S.uKind === 'pad';
   if (!M || !U) { S.last = { M, U, empty: true }; show(); return }
+  /* 位置合わせ：外枠で合わせたあと、重なりが一番よくなる位置と大きさを探し、手動の調整を足す */
+  const al = align(M.n, U.n), sa = S.adj.s, tS = al.s * sa, tX = al.dx * sa + S.adj.dx, tY = al.dy * sa + S.adj.dy;
+  if (tS !== 1 || tX || tY) warpU(U, tS, tX, tY);
+  S.align = { auto: al, s: tS, dx: tX, dy: tY };
   /* 字形 */
   const r = 6, dM = dt(M.n), dU = dt(U.n), F0 = fsc(U.n, M.n, dU, dM, r); let best = { a: 0, f: F0 };
   for (let a = -12; a <= 12; a += 1.5) { if (!a) continue; const R = rotate(U.n, a), f = fsc(R, M.n, dt(R), dM, r); if (f > best.f) best = { a, f } }
