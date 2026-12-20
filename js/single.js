@@ -82,7 +82,7 @@ async function onFile(inp, side) {
   const f = inp.files && inp.files[0]; if (!f) return;
   try {
     const ph = photoSet(await loadImage(f, 700), { flat: true }); $(side + 'Thr').value = ph.auto; applyThr(ph, ph.auto, { border: true });
-    if (side === 'm') { S.mPhoto = ph; drawModel() } else { S.uPhoto = ph; drawUserPhoto() }
+    S.ver = (S.ver || 0) + 1; if (side === 'm') { S.mPhoto = ph; drawModel() } else { S.uPhoto = ph; drawUserPhoto() }
     $(side + 'Msg').textContent = photoMsg(ph); S.adj = { s: 1, dx: 0, dy: 0 }; adjMsg(); schedule();
   } catch (e) { $(side + 'Msg').textContent = 'この画像は読み込めませんでした。JPEGかPNGでお試しください。' }
 }
@@ -176,15 +176,26 @@ function warpU(U, s, dx, dy) {
 }
 
 /* ---------- 解析 ---------- */
+function baseSides() {
+  return {
+    m: S.mKind === 'font' ? (S.mSrc && fromCanvas(S.mSrc)) : (S.mPhoto && { m: S.mPhoto.m, w: S.mPhoto.w, h: S.mPhoto.h }),
+    u: S.uKind === 'pad' ? fromPad() : (S.uPhoto && { m: S.uPhoto.m, w: S.uPhoto.w, h: S.uPhoto.h }),
+  };
+}
 function analyze() {
-  const mSide = S.mKind === 'font' ? (S.mSrc && fromCanvas(S.mSrc)) : (S.mPhoto && { m: S.mPhoto.m, w: S.mPhoto.w, h: S.mPhoto.h });
-  const uSide = S.uKind === 'pad' ? fromPad() : (S.uPhoto && { m: S.uPhoto.m, w: S.uPhoto.w, h: S.uPhoto.h });
-  const M = prep(mSide), U = prep(uSide), framed = S.mKind === 'font' && S.uKind === 'pad';
-  if (!M || !U) { S.last = { M, U, empty: true }; show(); return }
+  const b = baseSides(); updatePairs(b);
+  const p = S.pair != null && S.pairs ? S.pairs[S.pair] : null;
+  S.last = run(p ? p.m : b.m, p ? p.u : b.u, { adj: S.adj, whole: !p });
+  if (p) S.last.pair = p;
+  show(); renderPairs();
+}
+/* 1組（お手本の字とあなたの字）を添削する。whole=false は作品から切り出した1字 */
+function run(mSide, uSide, o) {
+  const M = prep(mSide), U = prep(uSide), framed = o.whole && S.mKind === 'font' && S.uKind === 'pad';
+  if (!M || !U) return { M, U, empty: true };
   /* 位置合わせ：外枠で合わせたあと、重なりが一番よくなる位置と大きさを探し、手動の調整を足す */
-  const al = align(M.n, U.n), sa = S.adj.s, tS = al.s * sa, tX = al.dx * sa + S.adj.dx, tY = al.dy * sa + S.adj.dy;
+  const ad = o.adj || { s: 1, dx: 0, dy: 0 }, al = align(M.n, U.n), sa = ad.s, tS = al.s * sa, tX = al.dx * sa + ad.dx, tY = al.dy * sa + ad.dy;
   if (tS !== 1 || tX || tY) warpU(U, tS, tX, tY);
-  S.align = { auto: al, s: tS, dx: tX, dy: tY };
   /* 字形 */
   const r = 6, dM = dt(M.n), dU = dt(U.n), F0 = fsc(U.n, M.n, dU, dM, r); let best = { a: 0, f: F0 };
   for (let a = -12; a <= 12; a += 1.5) { if (!a) continue; const R = rotate(U.n, a), f = fsc(R, M.n, dt(R), dM, r); if (f > best.f) best = { a, f } }
@@ -223,7 +234,7 @@ function analyze() {
   /* 疎密・筆遣い・気脈 */
   const SD = AN.sparseDense(M, U), BI = AN.brushFromImage(M, U);
   let BS = null, KM = null;
-  const live = S.uKind === 'pad' && !S.sample && S.strokes.length;
+  const live = o.whole && S.uKind === 'pad' && !S.sample && S.strokes.length;
   if (live) { BS = AN.brushFromStrokes(S.strokes, U.toN, BI.mEnds); KM = AN.kimyaku(S.strokes, U.toN, gyosho()) }
   // 写真同士・お手本との端の比べは、書いた記録があるときは記録を優先（重複を避ける）
   const brushItems = live ? BS.items.concat(BI.items.filter(i => i.k === '線質')) : BI.items;
@@ -238,9 +249,96 @@ function analyze() {
   all.forEach(i => i.p = i.v * (boost[i.k] || 1));
   all.sort((a, b) => b.p - a.p);
   const top = all.slice(0, 9); let no = 0; top.forEach(i => { if (i.x != null) i.no = ++no });
-  S.last = { M, U, miss, ext, items: top, rest: all.length - top.length, score: Math.round(ts / tw), sc, tilt: best.a, SD, BI, BS, KM, live };
-  show();
+  return { M, U, miss, ext, items: top, rest: all.length - top.length, score: Math.round(ts / tw), sc, tilt: best.a, SD, BI, BS, KM, live };
 }
+
+/* ---------- 字ごとに見る（作品の写真から1字ずつ切り出して組にする） ---------- */
+// 切り出し：作品添削と同じ行・字の切り出しを使う。名前（落款）は除く
+function segChars(side) {
+  if (!side || !side.m) return [];
+  const V = $('sDir').value !== 'h', txt = $('sText').value.trim();
+  let lay = null; try { lay = AN.layout(side.m, side.w, side.h, { vertical: V, name: true, text: txt }) } catch (e) { lay = null }
+  if (!lay) return [];
+  return lay.chars.map((c, i) => ({ i, x0: V ? c.a0 : c.b0, x1: V ? c.a1 : c.b1, y0: V ? c.b0 : c.a0, y1: V ? c.b1 : c.a1, line: c.line }));
+}
+// 字の墨：まとまった墨（連結成分）ごとに、いちばん近い字へ割り当てる（字どうしが重なっていても切れない）
+function assignComps(side, boxes) {
+  const V = $('sDir').value !== 'h', { lab, comps } = label(side.m, side.w, side.h), owner = new Int32Array(comps.length + 1).fill(-1);
+  const byLine = {}; boxes.forEach((b, i) => (byLine[b.line] ||= []).push(i));
+  for (const ids of Object.values(byLine)) {
+    const a0 = Math.min(...ids.map(i => V ? boxes[i].x0 : boxes[i].y0)), a1 = Math.max(...ids.map(i => V ? boxes[i].x1 : boxes[i].y1));
+    const cs = comps.filter(c => { const a = V ? c.cx : c.cy; return a >= a0 && a <= a1 });
+    // 上から順に並べ、各字の高さが「行の幅」に近くなるように区切る（動的計画法）
+    const k = ids.length, T = a1 - a0 + 1, key = c => V ? c.cy : c.cx, lo = c => V ? c.y0 : c.x0, hi = c => V ? c.y1 : c.x1;
+    cs.sort((p, q) => key(p) - key(q)); const n = cs.length, asg = new Map();
+    if (n <= k) cs.forEach((c, i) => asg.set(c, Math.min(i, k - 1)));
+    else {
+      // 前の字の墨の下端（ここまでの最大）と重なるほど高くつく：字の途中で切ると、前後の字の範囲が重なる
+      const pre = new Float64Array(n + 1).fill(-1e9); for (let t = 0; t < n; t++) pre[t + 1] = Math.max(pre[t], hi(cs[t]));
+      const cost = (i, j) => { let L = 1e9, H = -1; for (let t = i; t <= j; t++) { L = Math.min(L, lo(cs[t])); H = Math.max(H, hi(cs[t])) } const ov = i > 0 ? Math.max(0, pre[i] - L) : 0; return Math.abs((H - L + 1) - T) / T * .5 + ov / T * 3 };
+      const D = Array.from({ length: k + 1 }, () => new Float64Array(n + 1).fill(1e18)), P = Array.from({ length: k + 1 }, () => new Int32Array(n + 1)); D[0][0] = 0;
+      for (let g = 1; g <= k; g++) for (let j = g; j <= n; j++) for (let i = g - 1; i < j; i++) { const v = D[g - 1][i] + cost(i, j - 1); if (v < D[g][j]) { D[g][j] = v; P[g][j] = i } }
+      let j = n; for (let g = k; g >= 1; g--) { const i = P[g][j]; for (let t = i; t < j; t++) asg.set(cs[t], g - 1); j = i }
+    }
+    for (const c of cs) owner[c.id] = ids[asg.get(c)];
+  }
+  return { lab, owner };
+}
+function cropSide(side, own, idx) {
+  let x0 = side.w, y0 = side.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < side.h; y++) for (let x = 0; x < side.w; x++) { const i = y * side.w + x; if (side.m[i] && own.owner[own.lab[i]] === idx) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y } }
+  if (x1 < 0) return null;
+  const pd = 4; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(side.w - 1, x1 + pd); y1 = Math.min(side.h - 1, y1 + pd);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, m = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * side.w + x + x0; m[y * w + x] = side.m[i] && own.owner[own.lab[i]] === idx ? 1 : 0 }
+  return { m, w, h };
+}
+// 組にする：字の数が同じなら読む順に。違うときは、本文全体の中での相対的な位置が近いもの同士
+function pairUp(A, B, a, b) {
+  if (A.length === B.length) return A.map((x, i) => [x, B[i]]);
+  const box = (L, s) => { const X0 = Math.min(...L.map(c => c.x0)), X1 = Math.max(...L.map(c => c.x1)), Y0 = Math.min(...L.map(c => c.y0)), Y1 = Math.max(...L.map(c => c.y1)); return c => ({ x: ((c.x0 + c.x1) / 2 - X0) / Math.max(1, X1 - X0), y: ((c.y0 + c.y1) / 2 - Y0) / Math.max(1, Y1 - Y0) }) };
+  const pa = box(A), pb = box(B), used = new Set(), out = [];
+  for (const x of A) { let best = null, bd = 1e9; for (const y of B) { if (used.has(y)) continue; const p = pa(x), q = pb(y), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = y } } if (best && bd < .35) { used.add(best); out.push([x, best]) } }
+  return out;
+}
+let pairKey = '';
+function updatePairs(b) {
+  const photo = S.mKind === 'photo' && S.uKind === 'photo';
+  const key = photo ? [S.ver, S.mPhoto?.thr, S.uPhoto?.thr, S.mPhoto?.w, S.uPhoto?.w, $('sDir').value, $('sText').value].join('|') : '';
+  if (key === pairKey) return; pairKey = key; S.pairHint = false; S.pairs = null; S.pair = null; S.pairScores = null;
+  if (!photo || !b.m || !b.u) return;
+  const A = segChars(b.m), B = segChars(b.u);
+  if (A.length < 2 || B.length < 2) { S.pairHint = !$('sText').value.trim(); return }
+  const txt = [...$('sText').value.replace(/[\s\/／]/g, '')];
+  const lab = (x, L) => L.length === txt.length ? txt[x.i] : '';
+  const oA = assignComps(b.m, A), oB = assignComps(b.u, B);
+  S.pairs = pairUp(A, B).map(([x, y]) => ({ ch: lab(x, A) || lab(y, B) || '', mb: x, ub: y, m: cropSide(b.m, oA, x.i), u: cropSide(b.u, oB, y.i) })).filter(p => p.m && p.u);
+  S.pairInfo = { m: A.length, u: B.length };
+}
+function renderPairs() {
+  const box = $('pairBox');
+  if (!S.pairs || !S.pairs.length) {
+    $('pairTableBox').hidden = true; box.hidden = !S.pairHint; $('pairChips').innerHTML = ''; $('pairWorst').textContent = '';
+    if (S.pairHint) $('pairMsg').textContent = '何文字もある作品は、「あなたの字」の下の「本文」に字を入れる（例：読書破万巻）と、1字ずつ切り出して添削できます。';
+    return;
+  }
+  box.hidden = false; $('pairTableBox').hidden = false;
+  const lab = (p, i) => p.ch || `${i + 1}組目`;
+  $('pairChips').innerHTML = `<button data-p="" class="${S.pair == null ? 'on' : ''}">全体</button>` + S.pairs.map((p, i) => `<button data-p="${i}" class="${S.pair === i ? 'on' : ''}">${esc(lab(p, i))}${S.pairScores && S.pairScores[i] != null ? ` <small>${S.pairScores[i].score}</small>` : ''}</button>`).join('');
+  const I = S.pairInfo; $('pairMsg').textContent = I.m === I.u ? `お手本とあなたの作品から${I.m}字ずつ見つけ、読む順に組にしました。字を選ぶと、その字だけを重ねて添削します。` : `お手本から${I.m}字、あなたの作品から${I.u}字見つかりました（数が違います）。位置の近い字どうしを${S.pairs.length}組にしました。本文を入れると正確に切り出せます。`;
+  // 字ごとの点数（順に計算して表に）
+  if (!S.pairScores) { S.pairScores = []; const keyAt = pairKey; let i = 0; const step = () => { if (keyAt !== pairKey || !S.pairs || i >= S.pairs.length) { renderPairTable(); return } const p = S.pairs[i], r = run(p.m, p.u, { whole: false }); S.pairScores[i] = r.empty ? null : { score: r.score, sc: r.sc, top: r.items[0] }; i++; renderPairTable(); setTimeout(step, 0) }; setTimeout(step, 0) }
+  renderPairTable();
+}
+function renderPairTable() {
+  if (!S.pairs) return;
+  const rows = S.pairs.map((p, i) => { const r = S.pairScores && S.pairScores[i]; return `<tr data-p="${i}"><th data-l="字"><span class="big">${esc(p.ch || '')}</span> ${p.ch ? '' : (i + 1) + '組目'}</th>${r ? `<td class="n" data-l="点数"><b>${r.score}</b></td><td class="n" data-l="字形">${r.sc.字形}</td><td class="n" data-l="疎密">${r.sc.疎密}</td><td class="n" data-l="筆遣い">${r.sc.筆遣い}</td><td data-l="まず直すこと">${r.top ? esc(r.top.t) : 'よく合っています'}</td>` : '<td colspan="5" class="note">計算中…</td>'}</tr>` }).join('');
+  $('pairTable').innerHTML = `<div class="tbl"><table class="stack"><thead><tr><th>字</th><th class="n">点数</th><th class="n">字形</th><th class="n">疎密</th><th class="n">筆遣い</th><th>まず直すこと</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const ok = S.pairScores && S.pairScores.filter(Boolean); if (ok && ok.length === S.pairs.length) { const w = ok.reduce((a, b) => a.score < b.score ? a : b), wi = S.pairScores.indexOf(w); $('pairChips').querySelectorAll('button[data-p]').forEach(b => { const i = b.dataset.p === '' ? null : +b.dataset.p; const r = i != null && S.pairScores[i]; if (r && !b.querySelector('small')) b.insertAdjacentHTML('beforeend', ` <small>${r.score}</small>`) }); $('pairWorst').textContent = `いちばん点の低い字：${S.pairs[wi].ch || (wi + 1) + '組目'}（${w.score}点）。この字から練習しましょう。` }
+}
+$('pairChips').onclick = e => { const b = e.target.closest('button[data-p]'); if (!b) return; S.pair = b.dataset.p === '' ? null : +b.dataset.p; S.adj = { s: 1, dx: 0, dy: 0 }; adjMsg(); analyze() };
+$('pairTable').onclick = e => { const r = e.target.closest('tr[data-p]'); if (!r) return; S.pair = +r.dataset.p; S.adj = { s: 1, dx: 0, dy: 0 }; adjMsg(); analyze(); $('oCv').scrollIntoView({ block: 'center' }) };
+for (const id of ['sDir', 'sText']) $(id).addEventListener(id === 'sText' ? 'change' : 'change', schedule);
 let timer = 0; function schedule() { clearTimeout(timer); timer = setTimeout(analyze, 280) }
 $('again').onclick = analyze;
 

@@ -143,6 +143,18 @@ input[type=checkbox]{accent-color:var(--ink);width:20px;height:20px}
 .stage .empty{display:grid;place-items:center;min-height:380px;color:#555A62;padding:var(--s5);text-align:center;font-size:var(--t-s);border:0;border-radius:0}
 .stage .empty::before{content:"作";font:400 72px/1 var(--f-kai);color:#C9CBC7;margin-bottom:var(--s3)}
 
+/* 字ごとに見る */
+.pairs{margin-bottom:var(--s3)}
+.pairs__chips{display:flex;width:100%}
+.pairs__chips button{font:400 20px/1 var(--f-kai);min-width:52px}
+.pairs__chips button:first-child{font:500 var(--t-s)/1 var(--f-ui)}
+.pairs__chips small{font:700 var(--t-xs)/1 var(--f-ui);color:var(--ink-3);margin-left:2px}
+.pairs__worst{color:var(--shu);font-weight:700}
+.pairs__worst:empty{display:none}
+#pairTable tr[data-p]{cursor:pointer}
+#pairTable tr[data-p]:hover{background:var(--surface-2)}
+#pairTable .big{font-size:22px}
+
 /* 重ね合わせの位置合わせ */
 .adj{margin-top:var(--s3)}
 .adj__btns{display:flex;flex-wrap:wrap;gap:6px}

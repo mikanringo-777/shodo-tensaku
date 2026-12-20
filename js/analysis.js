@@ -352,15 +352,39 @@ AN.layout = function (m, w, h, opt = {}) {
   // 近すぎる列はつなぐ
   const wid = r => r[1] - r[0] + 1, medW = median(runs.map(wid));
   runs = runs.filter(r => wid(r) > Math.max(3, medW * .15));
-  const merged = []; for (const r of runs) { const l = merged[merged.length - 1]; if (l && r[0] - l[1] < medW * .18) l[1] = r[1]; else merged.push([...r]) }
+  // 各欠片の縦（行方向）の範囲。字の欠片どうしは縦に重なるが、名前の列は本文と縦に重ならないことが多い
+  const ext = r => { let b0 = B, b1 = -1; for (let b = 0; b < B; b++) { let on = 0; for (let a = r[0]; a <= r[1] && !on; a++) on = get(a, b); if (on) { if (b < b0) b0 = b; b1 = b } } return [b0, b1] };
+  const ovl = (p, q) => { const [p0, p1] = ext(p), [q0, q1] = ext(q), o = Math.min(p1, q1) - Math.max(p0, q0); return o / Math.max(1, Math.min(p1 - p0, q1 - q0)) };
+  const merged = []; for (const r of runs) { const l = merged[merged.length - 1]; if (l && r[0] - l[1] < medW * .18 && ovl(l, r) > .3) l[1] = r[1]; else merged.push([...r]) }
   let lines = merged.map(r => ({ a0: r[0], a1: r[1] }));
   if (V) lines.reverse(); // 縦書きは右から
   // 名前の列：最後の列で、他より明らかに細い
   let nameLine = null;
   if (opt.name !== false && lines.length >= 2) { const last = lines[lines.length - 1], mw = median(lines.slice(0, -1).map(l => l.a1 - l.a0)); if (last.a1 - last.a0 < mw * .62) nameLine = lines.pop() }
+  // 行どうしが近すぎて1行に見えるとき：本文から行数を見積もり、墨のいちばん薄い所で分ける
+  {
+    const tl = (opt.text || '').split(/[\n\/／]/).map(s => [...s.replace(/\s/g, '')]).filter(s => s.length), n = tl.reduce((p, q) => p + q.length, 0);
+    let want = tl.length > 1 ? tl.length : 0;
+    if (!want && n >= 2 && lines.length === 1) {
+      const L = lines[0]; let b0 = B, b1 = -1; for (let b = 0; b < B; b++) { let s = 0; for (let a = L.a0; a <= L.a1; a++) s += get(a, b); if (s) { if (b < b0) b0 = b; b1 = b } }
+      const ratio = (L.a1 - L.a0 + 1) / Math.max(1, b1 - b0 + 1), c = Math.round(Math.sqrt(ratio * n));
+      if (c >= 2) want = Math.min(c, n);
+    }
+    let guard = 0;
+    while (want && lines.length < want && guard++ < 20) {
+      let wi = 0; lines.forEach((l, i) => { if (l.a1 - l.a0 > lines[wi].a1 - lines[wi].a0) wi = i });
+      const L = lines[wi], w0 = L.a1 - L.a0 + 1; if (w0 < 8) break;
+      let bp = -1, bv = 1e9;
+      for (let a = L.a0 + Math.round(w0 * .18); a <= L.a1 - Math.round(w0 * .18); a++) { let s = 0; for (let k = -2; k <= 2; k++) s += prof[Math.min(L.a1, Math.max(L.a0, a + k))]; if (s < bv) { bv = s; bp = a } }
+      if (bp < 0) break;
+      const A1 = { a0: L.a0, a1: bp }, A2 = { a0: bp + 1, a1: L.a1 };
+      lines.splice(wi, 1, ...(V ? [A2, A1] : [A1, A2]));
+    }
+  }
   if (opt.name !== false && lines.length === 1 && !nameLine) { /* 名前なし or 同じ列：何もしない */ }
   // 本文の文字（行ごとに必要なら数をそろえる）
-  const textLines = (opt.text || '').split(/[\n\/／]/).map(s => [...s.replace(/\s/g, '')]).filter(s => s.length);
+  let textLines = (opt.text || '').split(/[\n\/／]/).map(s => [...s.replace(/\s/g, '')]).filter(s => s.length);
+  if (textLines.length === 1 && lines.length > 1) { const all = textLines[0], per = Math.ceil(all.length / lines.length); textLines = lines.map((_, i) => all.slice(i * per, (i + 1) * per)).filter(s => s.length); }
   const total = textLines.reduce((p, q) => p + q.length, 0);
   const chars = [];
   lines.forEach((L, li) => {
@@ -372,13 +396,23 @@ AN.layout = function (m, w, h, opt = {}) {
     if (!want && total && lines.length > 1) { const lens = lines.map(l => l), sumH = 0; want = 0 }
     // 欠片をつなぐ：指定数があれば一番狭いすき間から順に、なければ小さい欠片をとなりへ
     const gapOf = i => segs[i + 1][0] - segs[i][1];
+    // 指定数より少ないときは、いちばん長い欠片を墨の薄い所で分ける（字どうしが接近している）
+    let g2 = 0;
+    while (want && segs.length && segs.length < want && g2++ < 30) {
+      let li2 = 0; segs.forEach((g, i) => { if (g[1] - g[0] > segs[li2][1] - segs[li2][0]) li2 = i });
+      const [s0, s1] = segs[li2], L2 = s1 - s0 + 1; if (L2 < 8) break;
+      const parts = Math.min(want - segs.length + 1, Math.max(2, Math.round(L2 / Math.max(1, lw))));
+      let bp = -1, bv = 1e9; const lo = s0 + Math.round(L2 / parts * .6), hi = s0 + Math.round(L2 / parts * 1.4);
+      for (let b = Math.max(s0 + 2, lo); b <= Math.min(s1 - 2, hi); b++) { let v = 0; for (let k = -2; k <= 2; k++) v += p2[Math.min(s1, Math.max(s0, b + k))]; if (v < bv) { bv = v; bp = b } }
+      if (bp < 0) break; segs.splice(li2, 1, [s0, bp], [bp + 1, s1]);
+    }
     if (want && segs.length > want) {
       while (segs.length > want) {
         let bi = 0, bv = 1e9;
         for (let i = 0; i < segs.length - 1; i++) { const merged = segs[i + 1][1] - segs[i][0]; const v = gapOf(i) + Math.max(0, merged - lw * 1.15) * .6; if (v < bv) { bv = v; bi = i } }
         segs.splice(bi, 2, [segs[bi][0], segs[bi + 1][1]]);
       }
-    } else {
+    } else if (!want) {
       let ch = true;
       while (ch && segs.length > 1) {
         ch = false;

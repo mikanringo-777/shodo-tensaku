@@ -52,6 +52,8 @@
     <div class="ctl" id="uPhotoCtl" hidden>
       <label class="file">半紙の写真を選ぶ<input type="file" id="uFile" accept="image/*"></label>
       <label>墨の判定 <input type="range" id="uThr" min="30" max="235" value="128"></label>
+      <label>書き方 <select id="sDir"><option value="v">縦書き</option><option value="h">横書き</option></select></label>
+      <label style="flex:1 1 220px">本文 <input type="text" id="sText" placeholder="例：読書破万巻（入れると字の切り出しが正確に）" style="flex:1"></label>
     </div>
     <div class="ctl">
       <label>見る書体 <select id="sStyle"><option value="kaisho">楷書</option><option value="gyosho">行書</option></select></label>
@@ -66,6 +68,11 @@
     <div>
       <div class="ph"><h2>重ね合わせ</h2>
         <div class="seg" id="vMode"><button data-v="both" class="on">重ね</button><button data-v="diff">差分</button><button data-v="dens">疎密</button><button data-v="flow">運筆</button><button data-v="model">お手本</button><button data-v="user">あなた</button></div></div>
+      <div class="pairs" id="pairBox" hidden>
+        <div class="seg pairs__chips" id="pairChips" role="group" aria-label="見る字"></div>
+        <p class="note" id="pairMsg"></p>
+        <p class="note pairs__worst" id="pairWorst"></p>
+      </div>
       <div class="paper"><canvas id="oCv" width="720" height="720"></canvas></div>
       <div class="adj" role="group" aria-label="重ね合わせの位置合わせ"><span class="adj__btns"><button class="btn" id="adjL" aria-label="左へ">←</button><button class="btn" id="adjU" aria-label="上へ">↑</button><button class="btn" id="adjD" aria-label="下へ">↓</button><button class="btn" id="adjR" aria-label="右へ">→</button><button class="btn" id="adjSmall" aria-label="あなたの字を小さく">小さく</button><button class="btn" id="adjBig" aria-label="あなたの字を大きく">大きく</button><button class="btn btn--ghost" id="adjReset">自動に戻す</button></span><p class="note" id="adjMsg">自動で位置を合わせています。ずれて見えるときは、図をドラッグして動かせます。</p></div>
       <p class="key"><span><i class="k" style="background:#D9381E"></i>足りない線・詰まり（密）</span><span><i class="k" style="background:#2B50A3"></i>はみ出した線・空きすぎ（疎）</span><span><i class="k" style="background:#2B7A57"></i>気脈が続いている</span></p>
@@ -79,6 +86,7 @@
       <div class="ctl"><button class="btn btn--primary" id="save">この結果を記録</button><button class="btn" id="again">もう一度添削</button></div>
     </div>
   </div>
+  <div class="panel" id="pairTableBox" hidden><h3>字ごとの点数</h3><p class="note" style="margin-top:0">作品から1字ずつ切り出し、お手本の同じ字と重ねて添削した結果です。行を押すと、その字の添削を表示します。</p><div id="pairTable"></div></div>
   <div class="grid3">
     <div class="panel"><h3>疎密</h3><div id="densBox"></div></div>
     <div class="panel" style="grid-column:span 2"><h3>筆遣い・気脈</h3><div id="brushBox"></div></div>
@@ -171,6 +179,6 @@
 <script src="js/work.js"></script>
 <script src="js/exhibit.js"></script>
 <script>SH.showTab()</script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#mChar,#mFont,#bSize,#trace,#sStyle,#sGrade,#wText,#wDir,#wStyle,#wName,#wGrade,#wEx,#exName,#exYear').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#mChar,#mFont,#bSize,#trace,#sStyle,#sGrade,#sDir,#sText,#wText,#wDir,#wStyle,#wName,#wGrade,#wEx,#exName,#exYear').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
