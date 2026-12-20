@@ -110,7 +110,7 @@ function strokeWidth(m, w, h, box) {
   return { A, P, wd: 2 * A / Math.max(1, P) };
 }
 
-/* キャンバス → 画像Blob（AIに見せる用） */
+/* キャンバス → 画像Blob */
 const toBlob = (c, type = 'image/jpeg', q = .9) => new Promise(r => c.toBlob(r, type, q));
 function thumbURL(c, max = 640) { const k = Math.min(1, max / Math.max(c.width, c.height)), t = mk(Math.round(c.width * k), Math.round(c.height * k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', .82) }
 function imgFromURL(url) { const i = new Image(); i.src = url; return i.decode().then(() => i) }
@@ -130,7 +130,7 @@ const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); re
 const GRADES = ['幼児', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3', '高校', '一般'];
 const gradeOpts = (sel, withAll) => (withAll ? `<option value="">指定なし</option>` : '') + GRADES.map(g => `<option${g === sel ? ' selected' : ''}>${g}</option>`).join('');
 
-/* 指摘リストの描画（AIでも計算でも同じ形） */
+/* 指摘リストの描画 */
 function issueList(el, items) {
   el.innerHTML = items.map(i => `<li><div class="no${i.no ? '' : ' g'}${i.ok ? ' ok' : ''}">${esc(i.no || i.tag || '全')}</div><div><b>${esc(i.t)}</b><span>${esc(i.s)}</span></div></li>`).join('');
 }

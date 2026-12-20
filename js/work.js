@@ -134,51 +134,6 @@ function draw() {
   }
 }
 
-/* AI講評（作品全体） */
-const { S: J } = SH.AI;
-const SCHEMA = J.obj({
-  summary: J.str('総評（3文程度。作品全体の印象、最大の長所、最大の課題）'),
-  scores: J.obj(Object.fromEntries(KB.AX.map(a => [a, J.int(KB.AXD[a], 0, 100)]))),
-  priorities: J.arr(J.obj({ category: J.en(['配置', '余白', '名前', '字形', '疎密', '筆遣い', '線質', '墨量', '気脈', '古典性']), where: J.str('どこか（例：2字目「日」、1行目の下半分、名前）'), problem: J.str('何が問題か'), fix: J.str('どう直すか（筆・墨・紙面計画まで具体的に）') }), '優先して直すこと（大事な順に3〜6個）'),
-  good: J.arr(J.str('良い所'), '良い所（1〜3個）'),
-  exhibition: J.str('目標の展覧会で上位に入るための見立て（展覧会がなければ、どんな展覧会に向くか）'),
-  rinsho: J.arr(J.obj({ classic: J.str('古典名'), kyoku: J.str('臨書するとよい部分（局）'), why: J.str('この生徒に必要な理由') }), 'この生徒の課題を伸ばす古典と局（0〜3個。高校生以上や臨書の作品では必ず）'),
-  practice: J.arr(J.str('練習'), '次の1〜2週間の練習メニュー'),
-});
-const aiRun = SH.AI.runner($('wAiGo'), $('wAiStop'), $('wAiStatus'));
-$('wAiGo').onclick = () => aiRun(async signal => {
-  if (!W.ph || !W.lay) throw { code: 'x', message: '作品の写真がありません' };
-  const ex = exProfile(), imgs = [await toBlob(W.ph.canvas)];
-  const mk2 = mk(W.ph.w, W.ph.h), save = W.view; W.view = 'marks'; draw(); mk2.getContext('2d').drawImage(cv, 0, 0); W.view = save; draw(); imgs.push(await toBlob(mk2));
-  const facts = (W.items || []).slice(0, 12).map(i => `・[${i.k}] ${i.t}：${i.s}`).join('\n');
-  const exText = ex ? `目標の展覧会：${ex.name}（${ex.org || ''}）
-要項の事実：${ex.facts.map(f => f.t).join(' ／ ')}
-現場の見立て：${ex.view.join(' ／ ')}
-審査で重い観点（1〜5）：${KB.AX.map(a => `${a}${ex.weights[a]}`).join('、')}
-入賞作の数値の目安：${Object.entries(ex.targets).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join('〜') : v}`).join('、')}${ex.measured ? `（登録した受賞作${ex.measured}点の実測）` : '（初期の目安）'}
-${ex.aiSummary ? '受賞作の分析結果：' + ex.aiSummary : ''}` : '目標の展覧会：なし';
-  const task = `書道作品（${$('wDir').value === 'v' ? '縦書き' : '横書き'}、${$('wStyle').value === 'gyosho' ? '行書' : '楷書'}）を講評してください。
-本文：${$('wText').value || '（画像から読み取ってください）'}　学年：${$('wGrade').value}　名前：${$('wName').checked ? 'あり' : 'なし'}
-画像1：作品の写真。画像2：アプリの計測（青枠＝切り出した字、朱の点線＝行の中心線、青点＝各字の中心、朱の番号＝指摘）。
-計測値：${JSON.stringify(W.met)}
-アプリの指摘（参考。画像で確かめ、違えば画像を優先）：
-${facts}
-${exText}
-配置だけでなく、墨量（濃さ・潤渇・にじみ）、線質（線の強さ・深さ・抑揚・速度感、起筆送筆終筆）、疎密、${$('wStyle').value === 'gyosho' ? '気脈、' : ''}古典性まで、書道の専門家として理論的に見てください。展覧会の観点に沿って採点してください。`;
-  const r = await SH.AI.json(task, imgs, SCHEMA, { signal });
-  renderAI(r); return r;
-});
-function renderAI(r) {
-  const li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
-  $('wAiOut').innerHTML = `<p class="lead">${esc(r.summary)}</p>
-  <div class="sub">${Object.entries(r.scores || {}).map(([k, v]) => `<span>${esc(k)}<b>${esc(v)}</b></span>`).join('')}</div>
-  <h4>優先して直すこと</h4><ol class="issues">${(r.priorities || []).map((p, i) => `<li><div class="no">${i + 1}</div><div><b><span class="cat">${esc(p.category)}</span>${esc(p.where)}：${esc(p.problem)}</b><span>${esc(p.fix)}</span></div></li>`).join('')}</ol>
-  <h4>良い所</h4><ul>${li(r.good)}</ul>
-  <h4>展覧会に向けて</h4><p>${esc(r.exhibition)}</p>
-  ${(r.rinsho || []).length ? `<h4>おすすめの臨書</h4><ul>${r.rinsho.map(x => `<li><b>${esc(x.classic)}</b>　${esc(x.kyoku)}<br><span class="note">${esc(x.why)}</span></li>`).join('')}</ul>` : ''}
-  <h4>次の練習</h4><ul>${li(r.practice)}</ul>`;
-}
-addEventListener('sh:ai', () => { $('wAiGo').hidden = !SH.AI.mode() });
 addEventListener('sh:tab', e => { if (e.detail === 'work') fillEx() });
 fillEx();
 }

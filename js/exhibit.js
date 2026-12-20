@@ -1,4 +1,4 @@
-/* 展覧会分析：展覧会ごとの特徴（事実・見立て・重み・目安）、受賞作の登録と実測、臨書と局、学年別課題、AI分析、名前から調べる */
+/* 展覧会分析：展覧会ごとの特徴（事実・見立て・重み・目安）、受賞作の登録と実測、臨書と局、学年別課題る */
 {
 const { $, mk, esc, fromImage, photoSet, applyThr, imgFromURL, thumbURL, toBlob, DB, LS, GRADES } = SH;
 const PRIZES = ['最高賞', '特別賞', '金賞', '銀賞', '銅賞', '特選', '秀作', '入選'];
@@ -23,8 +23,8 @@ function measured(id) {
   return { t, n: base.length };
 }
 function merge(e) {
-  const ed = ST.edits[e.id] || {}, me = measured(e.id), ai = ST.ai[e.id];
-  return { ...e, view: ed.view || e.view, weights: { ...e.weights, ...(ed.weights || {}) }, notes: ed.notes || '', targets: { ...e.targets, ...(me ? me.t : {}) }, measured: me ? me.n : 0, aiSummary: ai ? ai.overview : '' };
+  const ed = ST.edits[e.id] || {}, me = measured(e.id);
+  return { ...e, view: ed.view || e.view, weights: { ...e.weights, ...(ed.weights || {}) }, notes: ed.notes || '', targets: { ...e.targets, ...(me ? me.t : {}) }, measured: me ? me.n : 0};
 }
 SH.EXH = {
   list: () => [...KB.EX, ...ST.custom].map(merge),
@@ -40,7 +40,7 @@ function render() {
   renderList();
   const e = SH.EXH.get(cur);
   $('exEmpty').hidden = !!e; $('exBody').hidden = !e; if (!e) return;
-  const ws = ST.works[e.id] || [], ai = ST.ai[e.id];
+  const ws = ST.works[e.id] || [];
   const isCustom = ST.custom.some(c => c.id === e.id);
   $('exBody').innerHTML = `
   <div class="ph"><div><h2>${esc(e.name)}</h2><p class="note" style="margin:4px 0 0">${esc(e.org || '')} ${(e.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</p></div>
@@ -52,7 +52,7 @@ function render() {
       <p class="note">要項は年度ごとに変わります。出品前に最新の要項を確かめてください。</p>
     </div>
     <div class="panel"><h3>現場の見立て（審査の傾向）</h3>
-      <p class="note" style="margin-top:0">先生の経験で書き換えられます。AIの分析と添削の採点に使います。</p>
+      <p class="note" style="margin-top:0">先生の経験で書き換えられます。</p>
       <textarea id="exView" rows="5">${esc(e.view.join('\n'))}</textarea>
       <div class="ctl"><button class="btn" data-act="saveView">見立てを保存</button></div>
     </div>
@@ -87,15 +87,7 @@ function render() {
     <details><summary>局（臨書する部分）の選び方</summary><dl class="dl">${KB.KYOKU.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></details>
   </div>
 
-  <div class="panel"><h3>学年別の課題の考え方</h3><dl class="dl">${Object.entries(KB.GRADE_TIPS).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
-
-  <div class="panel ai"><h3>AIによる傾向分析・学年別課題・上位への指導</h3>
-    <p class="note" data-ai-note></p>
-    <label class="form"><span class="note" style="margin:0">募集要項のメモ（今年の課題・用紙・部門など）</span><textarea id="exNotes" rows="3">${esc(e.notes)}</textarea></label>
-    <div class="ctl"><button class="btn pri" id="exAiGo">受賞作と特徴から分析する</button><button class="btn" id="exAiStop" hidden>止める</button></div>
-    <p class="status" id="exAiStatus"></p>
-    <div id="exAiOut">${ai ? aiHTML(ai) : ''}</div>
-  </div>`;
+  <div class="panel"><h3>学年別の課題の考え方</h3><dl class="dl">${Object.entries(KB.GRADE_TIPS).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`;
   wire(e);
 }
 const upperCount = ws => ws.filter(w => upper(w.prize)).length;
@@ -113,19 +105,6 @@ function statsTable(ws) {
   return `<div class="tbl"><table class="stack"><thead><tr><th>観点</th><th class="n">上位賞（${up.length}）</th><th class="n">それ以外（${lo.length}）</th><th class="n">全体（${all.length}）</th><th>差</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note">上位賞＝最高賞〜特選。中央値で比べています。学年：${Object.entries(byG).map(([g, a]) => `${esc(g)} ${a.length}点`).join('、')}</p>`;
 }
-function aiHTML(r) {
-  const li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
-  return `<p class="lead">${esc(r.overview)}</p>
-  <h4>書風の傾向</h4><ul>${li(r.style_trends)}</ul>
-  <h4>上位作品に共通すること</h4><ul>${(r.winning_traits || []).map(t => `<li><b>${esc(t.point)}</b><br><span class="note">${esc(t.evidence)}</span></li>`).join('')}</ul>
-  <h4>審査で見られる観点</h4><ul>${li(r.judging_points)}</ul>
-  <h4>学年別のおすすめ課題</h4><div class="tbl"><table class="stack"><thead><tr><th>学年</th><th>課題</th><th>理由・書き方</th></tr></thead><tbody>${(r.grade_kadai || []).map(g => `<tr><td>${esc(g.grade)}</td><td class="big">${(g.kadai || []).map(esc).join('<br>')}</td><td>${esc(g.reason)}</td></tr>`).join('')}</tbody></table></div>
-  <h4>臨書（高校生以上）：古典と局</h4><ul>${(r.rinsho || []).map(x => `<li><b>${esc(x.classic)}</b>　${esc(x.kyoku)}<br><span class="note">${esc(x.why)}</span></li>`).join('')}</ul>
-  <h4>上位に入るための指導計画</h4><ol class="plan">${(r.coaching_plan || []).map(p => `<li><b>${esc(p.when)}：${esc(p.goal)}</b><br>${esc(p.practice)}</li>`).join('')}</ol>
-  ${(r.cautions || []).length ? `<h4>注意点</h4><ul>${li(r.cautions)}</ul>` : ''}
-  ${(r.sources || []).length ? `<h4>出典</h4><ul>${r.sources.filter(s => /^https?:/.test(s.url || '')).map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a></li>`).join('')}</ul>` : ''}`;
-}
-
 /* ---------- 操作 ---------- */
 function wire(e) {
   const body = $('exBody');
@@ -134,7 +113,6 @@ function wire(e) {
     (ST.edits[e.id] ||= {}).weights = { ...(ST.edits[e.id].weights || {}), [r.dataset.ax]: +r.value }; save(); dispatchEvent(new Event('sh:exh'));
   });
   body.querySelector('[data-act=saveView]').onclick = ev => { (ST.edits[e.id] ||= {}).view = $('exView').value.split('\n').map(s => s.trim()).filter(Boolean); save(); ev.target.textContent = '保存しました'; dispatchEvent(new Event('sh:exh')) };
-  $('exNotes').onchange = () => { (ST.edits[e.id] ||= {}).notes = $('exNotes').value; save() };
   const del = body.querySelector('[data-act=del]'); if (del) del.onclick = () => { if (del.dataset.sure) { ST.custom = ST.custom.filter(c => c.id !== e.id); delete ST.works[e.id]; delete ST.ai[e.id]; cur = 'shogaten'; changed() } else { del.dataset.sure = 1; del.textContent = 'もう一度押すと削除' } };
   body.querySelectorAll('.wcard').forEach(card => {
     const w = (ST.works[e.id] || []).find(x => x.id === card.dataset.w);
@@ -142,9 +120,6 @@ function wire(e) {
     card.querySelector('[data-act=rmw]').onclick = () => { ST.works[e.id] = ST.works[e.id].filter(x => x !== w); changed() };
   });
   $('exFiles').onchange = ev => addFiles(e.id, [...ev.target.files]);
-  const run = SH.AI.runner($('exAiGo'), $('exAiStop'), $('exAiStatus'));
-  $('exAiGo').hidden = !SH.AI.mode();
-  $('exAiGo').onclick = () => run(signal => analyzeAI(e, signal));
 }
 $('exList').onclick = ev => { const b = ev.target.closest('[data-ex]'); if (!b) return; cur = b.dataset.ex; LS.set('shodo-ex-cur', cur); render() };
 $('exAdd').onclick = () => {
@@ -153,57 +128,6 @@ $('exAdd').onclick = () => {
   ST.custom.push({ id, name: name + ($('exYear').value.trim() ? `（${$('exYear').value.trim()}）` : ''), org: '', tags: ['登録'], facts: [], view: [], weights: { 規範性: 3, 古典性: 3, 迫力: 3, 墨量: 3, 線質: 3, 構成: 3 }, targets: { fill: [.55, .72], stroke: [.07, .11], ink: [.22, .36], kasure: [0, .12], nijimi: [0, .1], yokuyo: [.26, .5], centerDev: .1 }, points: [], rinsho: ['kyuseikyu', 'shuuou', 'ganrin'] });
   cur = id; LS.set('shodo-ex-cur', cur); $('exName').value = ''; $('exYear').value = ''; changed();
 };
-
-/* 名前から調べる（AI＋ウェブ検索） */
-const { S: J } = SH.AI;
-const R_SCHEMA = J.obj({
-  name: J.str('展覧会の正式名称'), org: J.str('主催'),
-  facts: J.arr(J.obj({ t: J.str('要項などで確かめた事実（部門・対象・用紙・課題・規定・審査の方法）'), src: J.str('出典URL') }), '確かめた事実（出典つき）'),
-  awards: J.str('受賞作・結果を公開しているページのURL（なければ空）'),
-  view: J.arr(J.str('傾向の見立て'), '審査の傾向の見立て（講評や受賞作から読み取れること。推測であることが分かる書き方で）'),
-  weights: J.obj(Object.fromEntries(KB.AX.map(a => [a, J.int(KB.AXD[a] + 'の重さ', 1, 5)]))),
-  points: J.arr(J.str('指導ポイント'), '上位に入るための具体的な指導ポイント（4〜6個）'),
-  rinsho: J.arr(J.en(Object.keys(KB.CL), '古典のID'), `この展覧会に向く古典（次のIDから3〜6個：${Object.entries(KB.CL).map(([k, v]) => `${k}=${v.n}`).join('、')}）`),
-  fill: J.int('入賞作で本文が紙面に占める割合の目安（%）', 30, 95), stroke: J.int('線の太さ÷字の大きさの目安（%）', 4, 20), kasure: J.int('かすれの多さの目安（%）', 0, 30),
-});
-$('exSearch').onclick = () => searchRun(async signal => {
-  const name = $('exQuery').value.trim(); if (!name) { $('exQuery').focus(); throw { code: 'x', message: '名前を入れてください' } }
-  const r = await SH.AI.research(`書道展「${name}」について調べ、書道教室の先生が生徒を上位入賞させるための資料を作ってください。部門・対象・用紙・課題・審査、受賞作の公開場所、講評や受賞作から読み取れる審査の傾向（書写的な正確さ重視か、本格的な表現重視か、大きさ・墨量・線質・構成のどれが評価されるか）を調べてください。`, R_SCHEMA, { signal });
-  const id = 'c' + Date.now().toString(36), f = (v, d) => Number.isFinite(+v) ? +v / 100 : d;
-  ST.custom.push({ id, name: String(r.name || name), org: String(r.org || ''), tags: ['ウェブで調査'], facts: (r.facts || []).filter(x => x && x.t).map(x => ({ t: String(x.t), src: /^https?:/.test(x.src || '') ? x.src : '' })), awards: /^https?:/.test(r.awards || '') ? r.awards : '', view: (r.view || []).map(String), weights: Object.fromEntries(KB.AX.map(a => [a, Math.max(1, Math.min(5, +(r.weights || {})[a] || 3))])), points: (r.points || []).map(String), rinsho: (r.rinsho || []).filter(k => KB.CL[k]),
-    targets: { fill: [Math.max(.3, f(r.fill, .62) - .08), Math.min(.95, f(r.fill, .62) + .08)], stroke: [f(r.stroke, .09) * .8, f(r.stroke, .09) * 1.25], ink: [.22, .38], kasure: [Math.max(0, f(r.kasure, .06) - .05), f(r.kasure, .06) + .06], nijimi: [0, .1], yokuyo: [.26, .5], centerDev: .1 } });
-  cur = id; LS.set('shodo-ex-cur', cur); $('exQuery').value = ''; changed(); return r;
-});
-const searchRun = SH.AI.runner($('exSearch'), $('exSearchStop'), $('exSearchStatus'));
-
-/* AI分析 */
-const A_SCHEMA = J.obj({
-  overview: J.str('この展覧会の傾向の総括（3〜4文）'),
-  style_trends: J.arr(J.str('傾向'), '書風・書体・用紙・字数・墨量・線質の傾向'),
-  winning_traits: J.arr(J.obj({ point: J.str('上位作品に共通すること'), evidence: J.str('根拠（どの受賞作のどこに見えるか、数値の差など）') }), '上位作品に共通すること（3〜6個）'),
-  judging_points: J.arr(J.str('観点'), '審査で見られていると考えられる観点'),
-  grade_kadai: J.arr(J.obj({ grade: J.str('学年（例：小1・2、中学、高校）'), kadai: J.arr(J.str('課題の語句や古典の局'), '課題'), reason: J.str('なぜこの課題か、どう書けば上位に入れるか') }), '学年別のおすすめ課題（幼児〜高校）'),
-  rinsho: J.arr(J.obj({ classic: J.str('古典名'), kyoku: J.str('局（どの部分か）'), why: J.str('この展覧会で評価される理由') }), '高校生以上の臨書：古典と局（2〜4個）'),
-  coaching_plan: J.arr(J.obj({ when: J.str('時期（例：締切8週前）'), goal: J.str('目標'), practice: J.str('具体的な練習') }), '上位に入るための指導計画（4〜6段階）'),
-  cautions: J.arr(J.str('注意点'), '規定・落款・用紙などの注意点'),
-});
-async function analyzeAI(e, signal) {
-  const ws = ST.works[e.id] || [], n = Math.min(ws.length, SH.AI.maxImages()), imgs = [], desc = [];
-  const pick = [...ws].sort((a, b) => PRIZES.indexOf(a.prize) - PRIZES.indexOf(b.prize)).slice(0, n);
-  for (const w of pick) { const im = await imgFromURL(w.thumb), c = mk(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); imgs.push(await toBlob(c)); desc.push(`${imgs.length}枚目：${w.prize}・${w.grade}${w.kadai ? '・' + w.kadai : ''}（計測：${w.met ? Object.entries(w.met).map(([k, v]) => `${k}=${v}`).join(' ') : 'なし'}）`) }
-  const task = `書道展「${e.name}」の傾向を分析し、書道教室の先生が生徒を上位入賞させるための資料を作ってください。
-主催：${e.org || '不明'}
-要項の事実：${e.facts.map(f => f.t).join(' ／ ') || '不明'}
-先生の見立て：${e.view.join(' ／ ') || 'なし'}
-重く見られる観点（1〜5）：${KB.AX.map(a => `${a}${e.weights[a]}`).join('、')}
-募集要項のメモ：${$('exNotes').value || 'なし'}
-登録された受賞作：${desc.length ? '\n' + desc.join('\n') : 'なし（受賞作の画像がないので、事実と見立てと書道の理論から分析してください）'}
-アプリにある古典：${Object.values(KB.CL).map(c => `${c.n}（${c.sho}）`).join('、')}
-計測値の意味：fill=本文が紙面に占める割合、stroke=線の太さ÷字の大きさ、ink=墨の割合、kasure=かすれ、nijimi=にじみ、yokuyo=抑揚、centerDev=中心線のずれ。
-受賞作の画像と数値から読み取れることを根拠に、事実と推測を分けて書いてください。学年別の課題は、この展覧会の課題の決まり（指定課題か自由か）に従ってください。高校生の臨書は、古典名と具体的な局（どの部分か、何字か）まで挙げてください。`;
-  const r = await SH.AI.json(task, imgs, A_SCHEMA, { signal });
-  ST.ai[e.id] = r; save(); $('exAiOut').innerHTML = aiHTML(r); dispatchEvent(new Event('sh:exh')); return r;
-}
 
 /* ---------- 受賞作の登録（切り抜き） ---------- */
 const crop = { img: null, r: null, queue: [], ex: null, k: 1 };
@@ -244,5 +168,4 @@ function commit() {
 
 /* 起動 */
 (async () => { const s = await DB.get('exh'); if (s && typeof s === 'object') ST = { custom: [], edits: {}, works: {}, ai: {}, ...s }; dispatchEvent(new Event('sh:exh')); render() })();
-addEventListener('sh:ai', () => { const b = $('exAiGo'); if (b) b.hidden = !SH.AI.mode(); $('exSearch').hidden = !SH.AI.mode() });
 }

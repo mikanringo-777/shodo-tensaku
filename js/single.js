@@ -270,45 +270,6 @@ function drawFlow(a) {
 }
 for (const b of $('vMode').querySelectorAll('button')) b.onclick = () => { S.view = b.dataset.v; for (const x of $('vMode').querySelectorAll('button')) x.classList.toggle('on', x === b); drawOverlay() };
 
-/* ---------- AI講評 ---------- */
-const { S: J } = SH.AI;
-const SCHEMA = J.obj({
-  summary: J.str('総評（2〜3文。何ができていて、何が一番の課題か）'),
-  scores: J.obj({ 字形: J.int('字形の評価', 0, 100), 疎密: J.int('疎密の評価', 0, 100), 筆遣い: J.int('筆遣い・線質の評価', 0, 100), 気脈: J.int('気脈（行書でなければ流れ・リズム）の評価', 0, 100) }),
-  priorities: J.arr(J.obj({ category: J.en(['字形', '疎密', '筆遣い', '線質', '気脈', '筆順']), where: J.str('どの画・どの部分か（例：第3画の終筆、右下のはらい）'), problem: J.str('何が問題か'), fix: J.str('どう書けばよいか（筆の角度・速さ・止め方など具体的に）') }), '優先して直すこと（大事な順に3〜5個）'),
-  good: J.arr(J.str('良い所'), '良い所（1〜3個）'),
-  practice: J.arr(J.str('練習法'), '次の練習でやること（具体的な練習メニュー2〜3個）'),
-});
-const aiRun = SH.AI.runner($('aiGo'), $('aiStop'), $('aiStatus'));
-$('aiGo').onclick = () => aiRun(async signal => {
-  const a = S.last; if (!a || a.empty) throw { code: 'x', message: 'まだ字がありません' };
-  const imgs = [], desc = [];
-  const mSrc = S.mKind === 'font' ? S.mSrc : S.mPhoto?.canvas; if (mSrc) { imgs.push(await toBlob(mSrc)); desc.push(`${imgs.length}枚目：お手本`) }
-  if (S.uKind === 'pad') { const c = mk(W); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.drawImage(uCv, 0, 0); imgs.push(await toBlob(c)); desc.push(`${imgs.length}枚目：生徒の字（画面に筆で書いたもの）`) }
-  else if (S.uPhoto) { imgs.push(await toBlob(S.uPhoto.canvas)); desc.push(`${imgs.length}枚目：生徒の字（半紙の写真）`) }
-  if (a.live) { const f = mk(OW); const save = S.view; S.view = 'flow'; drawOverlay(); f.getContext('2d').drawImage(oCv, 0, 0); S.view = save; drawOverlay(); imgs.push(await toBlob(f)); desc.push(`${imgs.length}枚目：運筆の記録（青丸の数字＝書いた順と起筆の位置、文字＝終筆の判定、点線＝画から画への空中の筆の動き。緑は流れが続き、赤は切れている）`) }
-  const facts = a.items.map(i => `・[${i.k}] ${i.t}：${i.s}`).join('\n');
-  const strokes = a.live ? a.BS.per.map(r => `第${r.n}画：起筆=${r.start}、送筆=${r.mid}、終筆=${r.end}${r.want ? `（お手本の同じ端は${r.want}）` : ''}`).join('\n') + '\n' + a.KM.tr.map(t => `第${t.i}画→第${t.i + 1}画：間${(t.gap / 1000).toFixed(1)}秒、終筆の向きと次の起筆の方向のずれ${Math.round(t.ang)}°`).join('\n') : '（写真のため運筆の記録はありません）';
-  const task = `書道の一字添削をしてください。
-課題の字：「${S.mKind === 'font' ? chOf() : '（お手本の写真を参照）'}」　書体：${gyosho() ? '行書' : '楷書'}　生徒の学年：${$('sGrade').value}
-画像：${desc.join('／')}
-アプリの計測結果（参考。画像を見て正しいか確かめ、違えば画像を優先）：
-${facts || '（大きなずれは検出されていません）'}
-運筆の記録：
-${strokes}
-形の一致だけでなく、疎密・筆遣い（起筆・送筆・終筆、とめ・はね・はらい）・線質${gyosho() ? '・気脈（筆脈・連綿・緩急）' : '・筆順'}まで、書道の先生として見てください。筆順が違う画があれば筆順として指摘してください。`;
-  const r = await SH.AI.json(task, imgs, SCHEMA, { signal });
-  S.ai = r; renderAI(r); return r;
-});
-function renderAI(r) {
-  const li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
-  $('aiOut').innerHTML = `<p class="lead">${esc(r.summary)}</p>
-  <div class="sub">${Object.entries(r.scores || {}).map(([k, v]) => `<span>${esc(k)}<b>${esc(v)}</b></span>`).join('')}</div>
-  <h4>優先して直すこと</h4><ol class="issues">${(r.priorities || []).map((p, i) => `<li><div class="no">${i + 1}</div><div><b><span class="cat">${esc(p.category)}</span>${esc(p.where)}：${esc(p.problem)}</b><span>${esc(p.fix)}</span></div></li>`).join('')}</ol>
-  <h4>良い所</h4><ul>${li(r.good)}</ul><h4>次の練習</h4><ul>${li(r.practice)}</ul>`;
-}
-addEventListener('sh:ai', () => { $('aiGo').hidden = !SH.AI.mode() });
-
 /* ---------- 記録 ---------- */
 const KEY = 'shodo-hist-v1';
 const load = () => LS.get(KEY, []);
