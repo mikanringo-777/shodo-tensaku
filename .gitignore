@@ -1,0 +1,3 @@
+# 個人の記録（体重・食事・写真）を公開しないための除外
+diet-private-*
+diet/private/
