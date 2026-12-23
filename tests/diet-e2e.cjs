@@ -10,7 +10,7 @@ const page0 = fs.readFileSync(path.join(__dirname, '../diet/index.html'));
   const p = await ctx.newPage(), errs = [], reqs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   ctx.on('request', r => { if (!/^(data|blob):/.test(r.url()) && r.url() !== url) reqs.push(r.url()); });
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => errs.push('標準の確認画面: ' + d.message()));
   const shot = async n => { if (shots) { await p.waitForTimeout(600); await p.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); } };
   const noOverflow = async n => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 横にはみ出し');
   const has = t => p.getByText(t).first().waitFor({ timeout: 4000 });
@@ -57,7 +57,7 @@ const page0 = fs.readFileSync(path.join(__dirname, '../diet/index.html'));
   await act('go', '[data-v=settings]'); const dl = p.waitForEvent('download'); await act('export'); const f = await dl;
   assert.match(f.suggestedFilename(), /^diet-private-\d{4}-\d\d-\d\d\.json$/); const file = path.join(tmp, f.suggestedFilename()); await f.saveAs(file);
   await p.setInputFiles('[data-file=import]', bad); await has('ファイルを読めませんでした');
-  await act('wipe'); await has('はじめに教えてください'); await p.setInputFiles('[data-file=import]', file); await has('約1,580kcal');
+  await act('wipe'); await p.click('#no'); await has('設定'); await act('wipe'); await p.click('#yes'); await has('はじめに教えてください'); await p.setInputFiles('[data-file=import]', file); await has('約1,580kcal');
   await p.waitForFunction(() => [...document.querySelectorAll('.meal img')].length === 2 && [...document.querySelectorAll('.meal img')].every(i => i.naturalWidth === 800));
   assert.deepEqual(reqs, [], '外部への通信'); assert.deepEqual(errs, [], 'エラー');
   // 通信しようとしても止まる

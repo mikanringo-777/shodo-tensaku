@@ -31,6 +31,7 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 @media(prefers-reduced-motion:reduce){.new{animation:none}}
 .count{display:flex;justify-content:space-between;gap:12px;font-weight:700}
 section{padding:26px 20px 0}
+section:first-child{padding-top:calc(26px + env(safe-area-inset-top))}
 .note{color:var(--sub);font-size:14px}
 .steps{margin-top:10px;border-top:1px solid var(--line)}
 .step{display:flex;width:100%;align-items:center;gap:14px;padding:14px 2px;text-align:left;border-bottom:1px solid var(--line);font-size:18px;min-height:58px}
@@ -95,6 +96,7 @@ dialog::backdrop{background:#17324Dcc}
 <button data-act="go" data-v="today">今日</button><button data-act="go" data-v="meal">食事</button><button data-act="go" data-v="log">記録</button><button data-act="go" data-v="settings">設定</button>
 </div></nav>
 <dialog id="crave" aria-labelledby="cravet"></dialog>
+<dialog id="sure" aria-labelledby="suret"><p id="suret"></p><button class="btn wide" id="yes"></button><button class="btn soft wide" id="no">やめる</button></dialog>
 <div id="toast" role="status"></div>
 
 <script id="core">
@@ -207,6 +209,10 @@ const today=()=>C.dateKey(new Date());
 const kg=v=>(Math.round(v*10)/10).toFixed(1);
 const jp=k=>{const[y,m,d]=k.split('-').map(Number);return`${m}月${d}日（${'日月火水木金土'[new Date(y,m-1,d).getDay()]}）`};
 let toastT;const toast=t=>{$('#toast').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').textContent='',3500)};
+
+// 確認の画面。ブラウザ標準の確認が使えない場所でも動くように自前で出す
+const sure=(text,label)=>new Promise(ok=>{const d=$('#sure');$('#suret').textContent=text;$('#yes').textContent=label;
+  let yes=false;$('#yes').onclick=()=>{yes=true;d.close()};$('#no').onclick=()=>d.close();d.onclose=()=>ok(yes);d.showModal();$('#no').focus()});
 
 /* ---- 保存（IndexedDB） ---- */
 let db,S=null;
@@ -413,30 +419,34 @@ const A={
   savemeal:async b=>{b.disabled=true;const d=D,pid=d.photo?uid():d.photoId,m={id:d.id||uid(),date:d.date,type:d.type,at:d.at||Date.now(),photoId:pid,items:d.items};
     if(await save(s=>{const i=s.meals.findIndex(x=>x.id===m.id);i<0?s.meals.push(m):s.meals[i]=m},{put:d.photo?{[pid]:d.photo}:{},del:d.photo?[d.photoId]:[]})){D=null;toast('食事を保存しました');setPage('today')}else b.disabled=false},
   cancel:()=>{D=null;setPage('today')},
-  delmeal:async()=>{if(!confirm('この食事の記録と写真を削除しますか？'))return;const{id,photoId}=D;if(await save(s=>{s.meals=s.meals.filter(m=>m.id!==id)},{del:[photoId]})){D=null;toast('食事を削除しました');setPage('today')}},
+  delmeal:async()=>{const{id,photoId}=D;if(!await sure('この食事の記録と写真を削除しますか？','削除する'))return;if(await save(s=>{s.meals=s.meals.filter(m=>m.id!==id)},{del:[photoId]})){D=null;toast('食事を削除しました');setPage('today')}},
   range:b=>{range=+b.dataset.n;setPage('log',true)},more:()=>{shown+=30;setPage('log',true)},
-  delweight:async b=>{const k=b.dataset.k;if(confirm(`${jp(k)}の体重を削除しますか？`)&&await save(s=>{dayOf(s,k).weight=null})){weightText=null;setPage('log',true)}},
+  delweight:async b=>{const k=b.dataset.k;if(await sure(`${jp(k)}の体重を削除しますか？`,'削除する')&&await save(s=>{dayOf(s,k).weight=null})){weightText=null;setPage('log',true)}},
   usedate:b=>{$('#gdate').value=b.dataset.d;saveSetup()},force:()=>saveSetup(true),
   export:async()=>{try{
     const t=db.transaction(['kv','photos']),ph=t.objectStore('photos');
     const[state,keys,vals]=await Promise.all([ask(t.objectStore('kv').get('state')),ask(ph.getAllKeys()),ask(ph.getAll())]);
-    const u=URL.createObjectURL(new Blob([JSON.stringify({app:'kyou-no-ippo',version:1,state,photos:Object.fromEntries(keys.map((k,i)=>[k,vals[i]]))})],{type:'application/json'}));
-    const a=document.createElement('a');a.href=u;a.download=`diet-private-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('書き出しました。公開の場所には置かないでください。');
+    const name=`diet-private-${today()}.json`,data=new Blob([JSON.stringify({app:'kyou-no-ippo',version:1,state,photos:Object.fromEntries(keys.map((k,i)=>[k,vals[i]]))})],{type:'application/json'});
+    if(window.claude?.use){const dl=await claude.use('downloads');if(!dl)return toast('この画面では書き出せません。');await dl.save({filename:name,data});return toast('書き出しました。公開の場所には置かないでください。')}
+    const u=URL.createObjectURL(data);
+    const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('書き出しました。公開の場所には置かないでください。');
   }catch(e){console.error(e);toast('書き出せませんでした。もう一度押してください。')}},
-  wipe:async()=>{if(!confirm('体重、食事、写真、設定をすべて削除します。元には戻せません。削除しますか？'))return;
+  wipe:async()=>{if(!await sure('体重、食事、写真、設定をすべて削除します。元には戻せません。','すべて削除する'))return;
     try{await new Promise((ok,ng)=>{const t=db.transaction(['kv','photos'],'readwrite');t.objectStore('kv').clear();t.objectStore('photos').clear();t.oncomplete=ok;t.onabort=()=>ng(t.error)});S=D=weightText=lastCount=null;toast('すべて削除しました');setPage('today')}catch(e){toast('削除できませんでした。もう一度押してください。')}}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)A[b.dataset.act](b)});
-document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target.dataset.form;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)return A[b.dataset.act](b);
+  // 送信を止められる場所でも動くよう、送信ボタンの押下（Enterキーも含む）で処理する
+  const x=e.target.closest('form button');if(x){e.preventDefault();submit(x.form)}});
+async function submit(form){const f=form.dataset.form;
   if(f==='setup')saveSetup();
   if(f==='weight'){const w=C.num($('#weight').value);if(!(w>=25&&w<=300))return toast('体重は25〜300kgの数字で入力してください。');const k=today();if(await save(s=>{dayOf(s,k).weight=w})){weightText=null;render();toast('体重を記録しました')}}
   if(f==='custom'){const name=$('#cn').value.trim(),kcal=C.num($('#ck').value);if(!name||!(kcal>=0&&kcal<=5000))return toast('料理名と、0〜5000の数字でカロリーを入力してください。');
-    if(await save(s=>{s.customFoods=[{name,kcal},...s.customFoods.filter(x=>x.name!==name)]})){D.items.push({name,kcal,size:'m'});e.target.reset();refresh();drawFoods();toast(`${name}を追加しました`)}}
-});
+    if(await save(s=>{s.customFoods=[{name,kcal},...s.customFoods.filter(x=>x.name!==name)]})){D.items.push({name,kcal,size:'m'});form.reset();refresh();drawFoods();toast(`${name}を追加しました`)}}
+}
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){D.q=t.value;drawFoods()}if(t.id==='weight')weightText=t.value;if(t.id==='mdate'){if(C.isDate(t.value)&&t.value<=today())D.date=t.value;else t.value=D.date}});
 document.addEventListener('change',async e=>{const t=e.target,kind=t.dataset.file,file=t.files?.[0];if(!kind||!file)return;t.value='';
   if(kind==='import'){let r;try{r=C.parseBackup(JSON.parse(await file.text()))}catch(x){return toast(x instanceof SyntaxError?'ファイルを読めませんでした。書き出した記録のファイルを選んでください。':x.message)}
-    if(S&&!confirm('今の記録を、読み込む記録に置き換えます。よろしいですか？'))return;
+    if(S&&!await sure('今の記録を、読み込む記録に置き換えます。','置き換える'))return;
     if(await save(()=>r.state,{clear:true,put:r.photos})){D=weightText=lastCount=null;toast('記録を読み込みました');setPage('today')}return}
   const draft=D,form=P;let u;try{u=await shrink(file)}catch(x){return toast('この写真は読み込めませんでした。別の写真を選んでください。')}
   if(kind==='meal'&&draft&&draft===D){D.photo=u;if(page==='meal')render()}
