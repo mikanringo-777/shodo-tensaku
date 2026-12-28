@@ -1,0 +1,16 @@
+# 個人の設定・秘密情報
+.claude/settings.local.json
+CLAUDE.local.md
+.env
+.env.*
+*.pem
+*.key
+
+# 練習の写真(公開しない)
+photos/
+*.heic
+*.HEIC
+
+node_modules/
+.DS_Store
+__pycache__/
