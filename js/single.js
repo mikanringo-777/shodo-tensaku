@@ -186,6 +186,7 @@ function analyze() {
   const b = baseSides(); updatePairs(b);
   const p = S.pair != null && S.pairs ? S.pairs[S.pair] : null;
   S.last = run(p ? p.m : b.m, p ? p.u : b.u, { adj: S.adj, whole: !p });
+  if (!p && !S.last.empty) S.wholeScore = S.last.score;
   if (p) S.last.pair = p;
   show(); renderPairs();
 }
@@ -314,15 +315,38 @@ function updatePairs(b) {
   const oA = assignComps(b.m, A), oB = assignComps(b.u, B);
   S.pairs = pairUp(A, B).map(([x, y]) => ({ ch: lab(x, A) || lab(y, B) || '', mb: x, ub: y, m: cropSide(b.m, oA, x.i), u: cropSide(b.u, oB, y.i) })).filter(p => p.m && p.u);
   S.pairInfo = { m: A.length, u: B.length };
+  S.pairLay = layDiff(A, B, b.m, b.u);
+}
+/* 配置のちがい：字の大きさをものさしにして、字間・行間・紙面の使い方をお手本と比べる（字の形とは別に） */
+function layDiff(A, B, sa, sb) {
+  const V = $('sDir').value !== 'h', med = a => { const t = a.slice().sort((p, q) => p - q); return t.length ? t[t.length >> 1] : null };
+  const st = (L, sd) => {
+    const sz = med(L.map(c => Math.max(c.x1 - c.x0, c.y1 - c.y0))) || 1, ca = c => V ? (c.y0 + c.y1) / 2 : (c.x0 + c.x1) / 2, cb = c => V ? (c.x0 + c.x1) / 2 : (c.y0 + c.y1) / 2;
+    const lines = {}; L.forEach(c => (lines[c.line] ||= []).push(c));
+    const pit = [], lc = [];
+    for (const g of Object.values(lines)) { g.sort((p, q) => ca(p) - ca(q)); for (let i = 1; i < g.length; i++) pit.push(ca(g[i]) - ca(g[i - 1])); lc.push(g.reduce((s, c) => s + cb(c), 0) / g.length) }
+    lc.sort((p, q) => p - q); const gap = []; for (let i = 1; i < lc.length; i++) gap.push(lc[i] - lc[i - 1]);
+    const X0 = Math.min(...L.map(c => c.x0)), X1 = Math.max(...L.map(c => c.x1)), Y0 = Math.min(...L.map(c => c.y0)), Y1 = Math.max(...L.map(c => c.y1));
+    return { sz: sz / Math.max(sd.w, sd.h), pit: pit.length ? med(pit) / sz : null, gap: gap.length ? med(gap) / sz : null, fw: (X1 - X0) / sd.w, fh: (Y1 - Y0) / sd.h };
+  };
+  const m = st(A, sa), u = st(B, sb), out = [], P = x => Math.round(Math.abs(x - 1) * 100), R = (a, b) => a && b ? b / a : null;
+  const r1 = R(m.pit, u.pit), r2 = R(m.gap, u.gap), r3 = R(m.sz, u.sz), r4 = R(V ? m.fw : m.fh, V ? u.fw : u.fh), r5 = R(V ? m.fh : m.fw, V ? u.fh : u.fw);
+  if (r1 && Math.abs(r1 - 1) > .1) out.push(`字と字の間：お手本より約${P(r1)}%${r1 < 1 ? 'つまっています' : '空いています'}（字の大きさに対して）`);
+  if (r2 && Math.abs(r2 - 1) > .1) out.push(`行と行の間：お手本より約${P(r2)}%${r2 < 1 ? 'せまく、内側に寄っています' : '広くなっています'}`);
+  if (r3 && Math.abs(r3 - 1) > .1) out.push(`字の大きさ：紙に対してお手本より約${P(r3)}%${r3 < 1 ? '小さめ' : '大きめ'}です`);
+  if (r4 && Math.abs(r4 - 1) > .12) out.push(`本文の${V ? '横' : '縦'}の広がり：お手本より約${P(r4)}%${r4 < 1 ? 'せまく、紙の中央に寄っています' : '広がっています'}`);
+  if (r5 && Math.abs(r5 - 1) > .12) out.push(`本文の${V ? '縦' : '横'}の長さ：お手本より約${P(r5)}%${r5 < 1 ? `短く、${V ? '天地' : '左右'}の余白が広め` : '長く、余白がせまめ'}です`);
+  return out;
 }
 function renderPairs() {
   const box = $('pairBox');
   if (!S.pairs || !S.pairs.length) {
-    $('pairTableBox').hidden = true; box.hidden = !S.pairHint; $('pairChips').innerHTML = ''; $('pairWorst').textContent = '';
+    $('pairTableBox').hidden = true; box.hidden = !S.pairHint; $('pairLay').hidden = true; $('pairChips').innerHTML = ''; $('pairWorst').textContent = '';
     if (S.pairHint) $('pairMsg').textContent = '何文字もある作品は、「あなたの字」の下の「本文」に字を入れる（例：読書破万巻）と、1字ずつ切り出して添削できます。';
     return;
   }
   box.hidden = false; $('pairTableBox').hidden = false;
+  const LY = S.pairLay || []; $('pairLay').hidden = !LY.length; $('pairLay').innerHTML = LY.length ? `<li><b>配置のちがい</b>（字ごとの点数には入れていません）</li>` + LY.map(t => `<li>${esc(t)}</li>`).join('') : '';
   const lab = (p, i) => p.ch || `${i + 1}組目`;
   $('pairChips').innerHTML = `<button data-p="" class="${S.pair == null ? 'on' : ''}">全体</button>` + S.pairs.map((p, i) => `<button data-p="${i}" class="${S.pair === i ? 'on' : ''}">${esc(lab(p, i))}${S.pairScores && S.pairScores[i] != null ? ` <small>${S.pairScores[i].score}</small>` : ''}</button>`).join('');
   const I = S.pairInfo; $('pairMsg').textContent = I.m === I.u ? `お手本とあなたの作品から${I.m}字ずつ見つけ、読む順に組にしました。字を選ぶと、その字だけを重ねて添削します。` : `お手本から${I.m}字、あなたの作品から${I.u}字見つかりました（数が違います）。位置の近い字どうしを${S.pairs.length}組にしました。本文を入れると正確に切り出せます。`;
@@ -334,7 +358,7 @@ function renderPairTable() {
   if (!S.pairs) return;
   const rows = S.pairs.map((p, i) => { const r = S.pairScores && S.pairScores[i]; return `<tr data-p="${i}"><th data-l="字"><span class="big">${esc(p.ch || '')}</span> ${p.ch ? '' : (i + 1) + '組目'}</th>${r ? `<td class="n" data-l="点数"><b>${r.score}</b></td><td class="n" data-l="字形">${r.sc.字形}</td><td class="n" data-l="疎密">${r.sc.疎密}</td><td class="n" data-l="筆遣い">${r.sc.筆遣い}</td><td data-l="まず直すこと">${r.top ? esc(r.top.t) : 'よく合っています'}</td>` : '<td colspan="5" class="note">計算中…</td>'}</tr>` }).join('');
   $('pairTable').innerHTML = `<div class="tbl"><table class="stack"><thead><tr><th>字</th><th class="n">点数</th><th class="n">字形</th><th class="n">疎密</th><th class="n">筆遣い</th><th>まず直すこと</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  const ok = S.pairScores && S.pairScores.filter(Boolean); if (ok && ok.length === S.pairs.length) { const w = ok.reduce((a, b) => a.score < b.score ? a : b), wi = S.pairScores.indexOf(w); $('pairChips').querySelectorAll('button[data-p]').forEach(b => { const i = b.dataset.p === '' ? null : +b.dataset.p; const r = i != null && S.pairScores[i]; if (r && !b.querySelector('small')) b.insertAdjacentHTML('beforeend', ` <small>${r.score}</small>`) }); $('pairWorst').textContent = `いちばん点の低い字：${S.pairs[wi].ch || (wi + 1) + '組目'}（${w.score}点）。この字から練習しましょう。` }
+  const ok = S.pairScores && S.pairScores.filter(Boolean); if (ok && ok.length === S.pairs.length) { const w = ok.reduce((a, b) => a.score < b.score ? a : b), wi = S.pairScores.indexOf(w); $('pairChips').querySelectorAll('button[data-p]').forEach(b => { const i = b.dataset.p === '' ? null : +b.dataset.p; const r = i != null && S.pairScores[i]; if (r && !b.querySelector('small')) b.insertAdjacentHTML('beforeend', ` <small>${r.score}</small>`) }); const avg = Math.round(ok.reduce((a, b) => a + b.score, 0) / ok.length), gapNote = S.wholeScore != null && avg - S.wholeScore >= 8 ? ` 全体で重ねた点（${S.wholeScore}点）は低めですが、字の置き場所がお手本と違うためです。字ごとの形は平均${avg}点です。` : ''; $('pairWorst').textContent = `いちばん点の低い字：${S.pairs[wi].ch || (wi + 1) + '組目'}（${w.score}点）。この字から練習しましょう。` + gapNote }
 }
 $('pairChips').onclick = e => { const b = e.target.closest('button[data-p]'); if (!b) return; S.pair = b.dataset.p === '' ? null : +b.dataset.p; S.adj = { s: 1, dx: 0, dy: 0 }; adjMsg(); analyze() };
 $('pairTable').onclick = e => { const r = e.target.closest('tr[data-p]'); if (!r) return; S.pair = +r.dataset.p; S.adj = { s: 1, dx: 0, dy: 0 }; adjMsg(); analyze(); $('oCv').scrollIntoView({ block: 'center' }) };

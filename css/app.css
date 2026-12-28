@@ -334,3 +334,6 @@ table:has(thead) tbody tr:first-child th,table:has(thead) tbody tr:first-child t
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media (prefers-reduced-motion:reduce){.status::before{animation:none}}
+
+.pairs__lay{margin:8px 0 0;padding-left:1.2em}
+.pairs__lay li:first-child{list-style:none;margin-left:-1.2em}
